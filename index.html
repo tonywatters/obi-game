@@ -286,7 +286,7 @@ function buzz(p){
 let VS=1,SA={t:0,r:0,b:0,l:0},q=0,cssW=0,cssH=0,dprUsed=1,dbg=false,holdId=null;try{dbg=localStorage.getItem('obi-debug')==='1'}catch(e){}
 const DB={fr:[],lat:[],pend:0,last:'',res:{},taps:[],marks:[]};
 let W=800,H=450,G=360,state='title',t=0,dist=0,speed=280,hy=0,vy=0,grounded=true,hold=false,holdT=0,buf=0;
-let n=7,hist=[],obs=[],treats=[],puddles=[],parts=[],toasts=[],bubbles=[],bones=0,pts=0,lastDp=0,chain=0,mult=1,combo=0,comboT=0,boss=null,bossVisit=-1;
+let n=7,obs=[],treats=[],puddles=[],parts=[],toasts=[],bubbles=[],bones=0,pts=0,lastDp=0,chain=0,mult=1,combo=0,comboT=0,boss=null,bossVisit=-1;
 let plan=null,lastArr=0,lastType='',pend=null,shake=0,deadT=0,hx=200,killType='cat',musicT0=0,saidHmph=false;
 let wet=0,shakeOff=0,postman=null,nextPost=0,zone=0,zoneT=0,flash=0,zoom=0,grace=0,vNow=280,rs={};
 let fat=0,fatT=0,gas=0,airJumps=0,barkCD=0,rings=[];
@@ -338,31 +338,55 @@ const lvl=()=>LAYERS.filter(l=>bones>=l[0]).length;
 
 function size(){
   const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,q>=2?1.5:2);
-  const old=hist.length?rest():null;
+  const old=pOn?rest():null;
   // portrait phones: zoom out so there is enough road ahead; short landscape phones: zoom out so a double jump stays on screen
   const vs=r.width<520&&r.height>r.width?r.width/520:r.height>0&&r.height<MINH?r.height/MINH:1;
   VS=vs;cssW=Math.round(r.width);cssH=Math.round(r.height);dprUsed=d;
   W=r.width/vs;H=r.height/vs;G=H*.8;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cx.setTransform(d*vs,0,0,d*vs,0,0);
   {const c_=getComputedStyle($('sa')),f=v=>(parseFloat(v)||0)/vs;SA={t:f(c_.paddingTop),r:f(c_.paddingRight),b:f(c_.paddingBottom),l:f(c_.paddingLeft)}}
-  if(old!==null){const s=rest()-old;hy+=s;hist.forEach(h=>h.y+=s)}
+  if(old!==null){const s=rest()-old;hy+=s;pathShift(s)}
 }
 function reset(){
-  speed=LV?LV.s0:280;dist=0;hy=rest();vy=0;grounded=true;n=7;hist=[{d:0,y:hy}];obs=[];treats=[];puddles=[];parts=[];toasts=[];bubbles=[];
+  speed=LV?LV.s0:280;dist=0;hy=rest();vy=0;grounded=true;n=7;pathReset(0,hy);obs=[];treats=[];puddles=[];parts=[];toasts=[];bubbles=[];
   chaseK=1;stompRun=0;bones=0;pts=0;lastDp=0;chain=0;mult=1;boss=null;bossVisit=-1;combo=0;comboT=0;plan=null;lastArr=t+1.6;lastType='';pend=null;shake=0;deadT=0;hx=targetX();
   musicT0=t;saidHmph=false;wet=0;shakeOff=0;postman=null;nextPost=2200;zone=LV?LV.zone:0;zoneT=0;flash=0;zoom=0;grace=0;
-  fat=0;fatT=0;gas=0;R=11;hy=rest();hist=[{d:0,y:hy}];
+  fat=0;fatT=0;gas=0;R=11;hy=rest();pathReset(0,hy);
   rs={cats:0,post:0,splash:0,zoom:0,bonk:0,zone:0,farts:0,chonk:0,scared:0,catBark:0,mult:1,bigcat:0,swarm:0,van:0,ate:0,seen:0};
   tootCD=6;deadToot=false;lt=0;lvBoss=0;bowl=null;winT=0;hint=null;taught={};slow=1;hitStop=0;sq=0;dogRun=0;scorePop=0;dogPop=0;flyers=[];barkCD=0;rings=[];jy.fill(0);jv.fill(0);pg.fill(1);
 }
 function targetX(){return Math.min(Math.max(W*.3,n*SP*.55+70),W*.5)}
-function yAt(d){
-  if(d<=hist[0].d)return hist[0].y;
-  let lo=0,hi=hist.length-1;if(d>=hist[hi].d)return hist[hi].y;
-  while(hi-lo>1){const m=(lo+hi)>>1;if(hist[m].d<=d)lo=m;else hi=m}
-  const a=hist[lo],b=hist[hi];return a.y+(b.y-a.y)*((d-a.d)/((b.d-a.d)||1));
+// The head's path: one point per frame, kept in a fixed ring of typed arrays instead of a growing list of objects.
+// Same points and the same trimming as before, so the body's shape is unchanged; nothing is allocated per frame,
+// and points closer than 0.25 units are merged, so a near-stationary Obi (the win screen) can't pile up thousands of them.
+const PCAP=1024,pD=new Float64Array(PCAP),pY=new Float64Array(PCAP);let p0=0,pN=0,pOn=false;
+const pAt=i=>(p0+i)%PCAP;// i-th oldest point
+function pathReset(d,y){p0=0;pN=1;pD[0]=d;pY[0]=y;pOn=true}
+function pathPush(d,y){
+  const L=pAt(pN-1);
+  if(d-pD[L]<.25&&pN>1){pD[L]=d;pY[L]=y}
+  else{if(pN===PCAP){p0=(p0+1)%PCAP;pN--}const k=pAt(pN);pD[k]=d;pY[k]=y;pN++}
+  while(pN>2&&pD[pAt(1)]<d-n*SP-60){p0=(p0+1)%PCAP;pN--}
 }
-function segs(){const s=[];for(let i=0;i<n;i++)s.push({x:hx-i*SP,y:yAt(dist-i*SP)});return s}
-function trim(){while(hist.length>2&&hist[1].d<dist-n*SP-60)hist.shift()}
+function pathShift(s_){for(let i=0;i<pN;i++)pY[pAt(i)]+=s_}
+function yAt(d){
+  const f=pAt(0);if(d<=pD[f])return pY[f];
+  let lo=0,hi=pN-1;const l=pAt(hi);if(d>=pD[l])return pY[l];
+  while(hi-lo>1){const m=(lo+hi)>>1;if(pD[pAt(m)]<=d)lo=m;else hi=m}
+  const a=pAt(lo),b=pAt(hi);return pY[a]+(pY[b]-pY[a])*((d-pD[a])/((pD[b]-pD[a])||1));
+}
+// Body segment positions. Each caller gets its own reusable buffer, so nothing is allocated per frame.
+const mkSB=()=>({a:[],p:Array.from({length:MAXN+1},()=>({x:0,y:0}))}),SB={u:mkSB(),j:mkSB(),d:mkSB(),f:mkSB()};
+function segs(b){
+  const a=b?b.a:[];a.length=n;let j=pN-1;// walk back from the newest point
+  for(let i=0;i<n;i++){
+    const s_=b&&i<b.p.length?b.p[i]:{x:0,y:0},d=dist-i*SP;s_.x=hx-i*SP;
+    while(j>0&&pD[pAt(j)]>d)j--;
+    if(j>=pN-1||j===0&&d<=pD[pAt(0)])s_.y=yAt(d);// either end: same clamping as yAt
+    else{const A=pAt(j),B=pAt(j+1);s_.y=pY[A]+(pY[B]-pY[A])*((d-pD[A])/((pD[B]-pD[A])||1))}
+    a[i]=s_;
+  }
+  return a;
+}
 
 /* ---------- audio: the beat grows a layer as Obi eats ---------- */
 let ac=null,master=null,noise=null,muted=false,nextBeat=0,step=0;
@@ -666,7 +690,7 @@ function start(i){
   daily=lvI===-2?{key:dayKey(),tw:todayTwist()}:null;drng=daily?mulberry(hashStr('obi'+daily.key)):null;planN=0;
   paused=false;$('pz').hidden=false;
   initAudio();reset();state='play';ov.hidden=true;bk.hidden=!!(LV&&!LV.bark);bk.classList.remove('pulse');near.textContent='';prog.innerHTML='';
-  if(daily){if(daily.tw.n){n=daily.tw.n;hist=[{d:0,y:hy}];hx=targetX()}if(daily.tw.s0)speed=daily.tw.s0;toast(`Daily run: ${daily.tw.name}`);toast(daily.tw.desc,3)}
+  if(daily){if(daily.tw.n){n=daily.tw.n;pathReset(dist,hy);hx=targetX()}if(daily.tw.s0)speed=daily.tw.s0;toast(`Daily run: ${daily.tw.name}`);toast(daily.tw.desc,3)}
   else if(LV){toast(`Level ${lvI+1}: ${LV.name}`);toast(STORY[lvI],3.4);jingle(.045)}else toast('Endless: how far can Obi go?');
   if(ac){nextBeat=ac.currentTime+.05;step=0}
 }
@@ -794,7 +818,7 @@ function dbl(){
   for(let i=0;i<6;i++)parts.push({x:hx+(Math.random()-.5)*30,y:hy+R+6,vx:(Math.random()-.5)*120,vy:40+Math.random()*60,life:.4,col:'#ffffff'});
 }
 function doFart(boost){
-  const S=segs(),tl=S[S.length-1];
+  const S=segs(SB.f),tl=S[S.length-1];
   if(boost){vy=JV*.78;holdT=.24;gas--;rs.farts++;fatT=Math.max(0,fatT-.12)}else rs.toots=(rs.toots||0)+1;
   fart(boost);shake=Math.max(shake,boost?5:2);
   // a long Obi's bum is often off the left edge: then the cloud billows in from the edge so you can see it
@@ -944,12 +968,15 @@ function stomp(o){
   puff(x,y,'#fff',7,(stompRun>1?`×${stompRun} `:'')+'BONK! +'+addPts(10*stompRun));
   if(Math.random()<.3)bubbles.push({head:true,txt:pick(['boing!','sorry!','wheee','oops']),life:.9});
 }
+// Segment i sits at x = hx - i*SP, so only the few whose x is within reach of the box can touch it. Same answer as testing them all.
+function bodyHits(S,b){const r=R-3,i0=Math.max(0,Math.ceil((hx-b[2]-r)/SP)),i1=Math.min(S.length-1,Math.floor((hx-b[0]+r)/SP));
+  for(let i=i0;i<=i1;i++)if(hits(S[i].x,S[i].y,r,b))return true;return false}
 function hits(px,py,r,b){
   const nx=Math.max(b[0],Math.min(px,b[2])),ny=Math.max(b[1],Math.min(py,b[3]));
   return(px-nx)**2+(py-ny)**2<r*r;
 }
 function jiggle(dt){
-  const S=segs(),RS=rest();
+  const S=segs(SB.j),RS=rest();
   for(let i=0;i<n;i++){
     const on=S[i].y>=RS-.5;
     if(on&&!pg[i])jv[i]+=130;
@@ -982,7 +1009,7 @@ function update(dt){
   if(state==='win'){
     winT+=dt;jiggle(dt);vNow*=Math.exp(-5*dt);dist+=vNow*dt;
     vy+=GRAV*dt;hy+=vy*dt;if(hy>=rest()){hy=rest();vy=0;grounded=true}
-    hist.push({d:dist,y:hy});trim();
+    pathPush(dist,hy);
     if(winT>.4&&!bowl.toss){bowl.toss={k:0};tone(700,1100,.12,'triangle',.1)}
     if(bowl.toss&&bowl.toss.k<1){bowl.toss.k+=dt*2.2;
       if(bowl.toss.k>=1){sfx.win();buzz([30,40,30,40,70]);bubbles.push({head:true,txt:'nom nom nom',life:1.4});
@@ -992,7 +1019,7 @@ function update(dt){
     return;
   }
   jiggle(dt);
-  if(state==='title'){dist+=120*dt;hist.push({d:dist,y:hy});trim();return}
+  if(state==='title'){dist+=120*dt;pathPush(dist,hy);return}
 
   // in Endless, places change every 35 seconds
   zoneT+=dt;
@@ -1014,7 +1041,7 @@ function update(dt){
   vy+=g*dt;hy+=vy*dt;
   if(hy<70){hy=70;vy=Math.max(vy,0)}// keep his head on screen after a big fart
   if(hy>=rest()){if(!grounded){puff(hx,G,'#c9a26a',4);sq=Math.min(1,vy/1000);if(vy>900&&Math.random()<.25)toot()}hy=rest();vy=0;grounded=true;airJumps=0;stompRun=0}
-  hist.push({d:dist,y:hy});trim();
+  pathPush(dist,hy);
   hx+=(targetX()-hx)*Math.min(1,dt*3);
 
   if(!LV&&!boss&&zoneT>14&&zoneT<20&&bossVisit!==rs.zone)startBoss();
@@ -1088,7 +1115,7 @@ function update(dt){
     }else{p.x+=150*dt;p.hy+=p.hv*dt;p.hv+=700*dt;if(p.x>W+90){postman=null;nextPost=dist+9000+rr()*6000}}
   }
 
-  const S=segs(),hc={x:hx+18,y:hy-8};
+  const S=segs(SB.u),hc={x:hx+18,y:hy-8};
   for(const b of treats){
     const x=b.wx-dist,y=G-b.h;
     const rr=b.kind==='mail'?34:26;
@@ -1129,7 +1156,7 @@ function update(dt){
     // coming down onto a small critter from above bonks it flat and bounces Obi off
     if(DEF[o.type].run&&!grounded&&vy>0&&hy>rest()-48&&hc.x>bx[0]-26&&hc.x<bx[2]+26){stomp(o);continue}
     let hit=hits(hc.x,hc.y,9,bx);
-    if(!hit)for(const s of S)if(hits(s.x,s.y,R-3,bx)){hit=true;break}
+    if(!hit)hit=bodyHits(S,bx);
     if(!hit)continue;
     if(zoom>0){
       o.fly={x:0,y:0,vx:260+Math.random()*240,vy:-420-Math.random()*260,r:0};
@@ -1167,7 +1194,7 @@ function updateBoss(dt,v,S,hc){
     else if(b.phase==='come'){
       b.x=b.wx-dist;
       const bx=[b.x-35,G-118,b.x+35,G];
-      let hit=hits(hc.x,hc.y,9,bx);if(!hit)for(const s of S)if(hits(s.x,s.y,R-3,bx)){hit=true;break}
+      let hit=hits(hc.x,hc.y,9,bx)||bodyHits(S,bx);
       if(hit){if(zoom>0){b.phase='flee';b.uv=-520;rs.bigcat++;sfx.bonk();endBossLater='bigcat'}else if(grace<=0){die({type:'bigcat'});return}}
       if(b.x<hx-(n-1)*SP-60){chainUp(2);endBoss(false)}
     }else{b.x+=520*dt;b.uv+=1400*dt;b.up=Math.min(0,b.up+b.uv*dt);
@@ -1565,7 +1592,7 @@ function drawObs(o){
 function star_(x,y,r){cx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr_=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*rr_,y+Math.sin(a)*rr_)}cx.closePath();cx.fill();cx.stroke()}
 function exclaim(x,y){cx.fillStyle='#fff';cx.strokeStyle='#3b1d0c';cx.lineWidth=3;cx.font='700 16px Fredoka,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='alphabetic';cx.strokeText('!',x,y);cx.fillText('!',x,y)}
 function obiPts(){
-  const S=segs(),RS=rest(),dead=state==='over',f=Math.min(1,deadT*5),wob=Math.min(1,shakeOff*2);
+  const S=segs(SB.d),RS=rest(),dead=state==='over',f=Math.min(1,deadT*5),wob=Math.min(1,shakeOff*2);
   for(let i=0;i<n;i++){
     let y=S[i].y+jy[i];
     if(shakeOff>0)y+=Math.sin(t*45+i*.9)*5*wob;
@@ -1574,30 +1601,54 @@ function obiPts(){
   }
   return S;
 }
-function path(S,dy){cx.beginPath();cx.moveTo(S[S.length-1].x,S[S.length-1].y+dy);for(let i=S.length-2;i>=0;i--)cx.lineTo(S[i].x,S[i].y+dy);cx.stroke()}
-function shade(h,f){const n_=parseInt(h.slice(1),16),c=v=>Math.max(0,Math.min(255,Math.round(v*(1+f))));return`rgb(${c(n_>>16)},${c(n_>>8&255)},${c(n_&255)})`}
-function drawObi(){
+const shadeC=new Map();
+function shade(h,f){const key=h+f;let v=shadeC.get(key);if(v)return v;
+  const n_=parseInt(h.slice(1),16),c=v=>Math.max(0,Math.min(255,Math.round(v*(1+f))));v=`rgb(${c(n_>>16)},${c(n_>>8&255)},${c(n_&255)})`;shadeC.set(key,v);return v}
+// Which body points to draw, tail to head: only those in view (plus one beyond each edge so the strokes run off cleanly),
+// and only the corners: a point in a straight line with its neighbours adds nothing to a stroke.
+const visA=[],visB=[],EPS_=.01,CULL_M=48;
+function bodyIdx(S,x0,x1,minI,out){
+  out.length=0;const a=Math.max(minI,Math.ceil((hx-x1)/SP)-1),b=Math.min(S.length-1,Math.floor((hx-x0)/SP)+1);
+  if(a>b)return out;
+  out.push(b);let k=b;
+  for(let j=b-1;j>a;j--){
+    const m=j-1,yk=S[k].y,ym=S[m].y;let keep=false;
+    for(let q=k-1;q>=j;q--){if(Math.abs(S[q].y-(yk+(ym-yk)*(k-q)/(k-m)))>EPS_){keep=true;break}}
+    if(keep){out.push(j);k=j}
+  }
+  if(a<b)out.push(a);
+  return out;
+}
+function pathI(S,I,dy){if(I.length<2)return;cx.beginPath();cx.moveTo(S[I[0]].x,S[I[0]].y+dy);for(let k=1;k<I.length;k++)cx.lineTo(S[I[k]].x,S[I[k]].y+dy);cx.stroke()}
+function drawObi(v0,v1){
   const S=obiPts(),hd=S[0],tl=S[S.length-1],ph=dist*.06,dead=state==='over',flip=dead&&deadT>.12,RS=rest(),fitN=eq.hat,C=coat();
+  // v0..v1: the x range on show (the whole screen, or the bum cam's window). M covers the widest stroke.
+  const M=CULL_M,x0=(v0===undefined?0:v0)-M,x1=(v1===undefined?W:v1)+M,I=bodyIdx(S,x0,x1,0,visA);
+  const iLo=Math.max(0,Math.ceil((hx-x1)/SP)-1),iHi=Math.min(n-1,Math.floor((hx-x0)/SP)+1);
   const fur=wet>0?shade(C.fur,-.2):C.fur,belly=wet>0?shade(C.belly,-.2):C.belly;
   if(grace>0&&Math.sin(t*30)>0)cx.globalAlpha=.45;
   cx.lineCap='round';cx.lineJoin='round';
-  if(zone===2&&!flip){cx.strokeStyle='rgba(255,236,190,.3)';cx.lineWidth=R*2+10;path(S,0)}// night rim light, far cheaper than shadowBlur on a long dog
+  if(zone===2&&!flip){cx.strokeStyle='rgba(255,236,190,.3)';cx.lineWidth=R*2+10;pathI(S,I,0)}// night rim light, far cheaper than shadowBlur on a long dog
   for(const[i,o,far]of[[1,0,1],[2,Math.PI,0],[n-2,Math.PI/2,1],[n-1,Math.PI*1.5,0]]){
-    const s=S[i];cx.strokeStyle=far?shade(C.leg,-.2):C.leg;cx.lineWidth=6;cx.beginPath();
+    const s=S[i];if(s.x<x0||s.x>x1)continue;cx.strokeStyle=far?shade(C.leg,-.2):C.leg;cx.lineWidth=6;cx.beginPath();
     if(flip){const w=Math.sin(t*12+o)*3;cx.moveTo(s.x,s.y-4);cx.lineTo(s.x+w,s.y-R-LEG+2);cx.stroke();ell(s.x+w,s.y-R-LEG+1,4,2.5,'#4a1e08')}
     else{const on=s.y>=RS-1,sw=on?Math.sin(ph+o)*6:(i<3?7:-7);cx.moveTo(s.x,s.y+4);cx.lineTo(s.x+sw,s.y+R+LEG-3);cx.stroke();ell(s.x+sw+2,s.y+R+LEG-2,4,2.5,'#4a1e08')}
   }
-  if(fitN==='hot-dog bun'&&!flip){cx.strokeStyle='#e9b36a';cx.lineWidth=R*2+8;path(S.slice(1),6)}
-  cx.strokeStyle=fur;cx.lineWidth=5;cx.beginPath();cx.moveTo(tl.x-6,tl.y-4);
-  if(flip)cx.quadraticCurveTo(tl.x-16,tl.y+2,tl.x-26,tl.y+4);
-  else cx.quadraticCurveTo(tl.x-18,tl.y-8,tl.x-24,tl.y-18+Math.sin(t*(zoom>0?30:14))*6);
-  cx.stroke();
-  cx.strokeStyle=fur;cx.lineWidth=R*2;path(S,0);
-  cx.strokeStyle=belly;cx.lineWidth=7+fat*9;path(S,(flip?-1:1)*(5+fat*5));
-  cx.strokeStyle=C.shine?'rgba(255,255,220,.55)':'rgba(255,230,200,.22)';cx.lineWidth=4;path(S,flip?6:-6);
-  if(C.spots)for(let i=1;i<n-1;i+=2)ell(S[i].x+(i*7%5-2),S[i].y-3+(i*5%7-3)*(flip?-1:1),3.5,2.6,shade(C.fur,-.4));
+  if(fitN==='hot-dog bun'&&!flip){cx.strokeStyle='#e9b36a';cx.lineWidth=R*2+8;pathI(S,bodyIdx(S,x0,x1,1,visB),6)}
+  if(tl.x>=x0&&tl.x-30<=x1){
+    cx.strokeStyle=fur;cx.lineWidth=5;cx.beginPath();cx.moveTo(tl.x-6,tl.y-4);
+    if(flip)cx.quadraticCurveTo(tl.x-16,tl.y+2,tl.x-26,tl.y+4);
+    else cx.quadraticCurveTo(tl.x-18,tl.y-8,tl.x-24,tl.y-18+Math.sin(t*(zoom>0?30:14))*6);
+    cx.stroke();
+  }
+  cx.strokeStyle=fur;cx.lineWidth=R*2;pathI(S,I,0);
+  cx.strokeStyle=belly;cx.lineWidth=7+fat*9;pathI(S,I,(flip?-1:1)*(5+fat*5));
+  cx.strokeStyle=C.shine?'rgba(255,255,220,.55)':'rgba(255,230,200,.22)';cx.lineWidth=4;pathI(S,I,flip?6:-6);
+  if(C.spots){const sc=shade(C.fur,-.4);// one fill per spot: a single combined path antialiases differently
+    for(let i=1;i<n-1;i+=2)if(i>=iLo&&i<=iHi)ell(S[i].x+(i*7%5-2),S[i].y-3+(i*5%7-3)*(flip?-1:1),3.5,2.6,sc)}
   if(C.shine&&state==='play'&&Math.random()<.25){const s=S[Math.random()*n|0];parts.push({x:s.x,y:s.y-R,vx:0,vy:-30,life:.4,col:'#fff8c0'})}
-  if(fitN==='hot-dog bun'&&!flip){cx.strokeStyle='#ffd21f';cx.lineWidth=3;cx.beginPath();for(let i=n-2;i>=1;i--)cx.lineTo(S[i].x,S[i].y-R+3+(i%2?3:-3));cx.stroke()}
+  if(fitN==='hot-dog bun'&&!flip){cx.strokeStyle='#ffd21f';cx.lineWidth=3;cx.beginPath();for(let i=Math.min(n-2,iHi);i>=Math.max(1,iLo);i--)cx.lineTo(S[i].x,S[i].y-R+3+(i%2?3:-3));cx.stroke()}
+  if(hd.x+60>=x0&&hd.x-30<=x1){
   cx.strokeStyle='#2f6bff';cx.lineWidth=6;cx.lineCap='butt';cx.beginPath();cx.moveTo(hd.x+3,hd.y-11);cx.lineTo(hd.x+3,hd.y+11);cx.stroke();cx.lineCap='round';
   ell(hd.x+4,hd.y+(flip?-13:13),3.5,3.5,'#ffcc33');
   cx.save();cx.translate(hd.x+4,hd.y+(flip?-5:-3));
@@ -1620,6 +1671,7 @@ function drawObi(){
   if(fitN==='propeller'){cx.fillStyle='#2f6bff';cx.beginPath();cx.arc(10,-16,9,Math.PI,0);cx.fill();ell(10,-16,10,2,'#ffcc33');cx.fillStyle='#333';cx.fillRect(9,-28,2,4);
     const sp=Math.abs(Math.cos(t*(state==='play'?25:6)));ell(10,-28,10*sp+1,2,'#ff3b3b');ell(10,-28,3,2,'#ffcc33')}
   cx.restore();
+  }
   cx.globalAlpha=1;
   return S;
 }
@@ -1640,8 +1692,9 @@ function bumCam(S){
   cx.fillStyle=z.sky[1];cx.fillRect(x0-r,y0-r,2*r,2*r);
   cx.translate(x0-tl.x+4,y0-tl.y-6);
   cx.fillStyle=z.top;cx.fillRect(tl.x-200,G-3,400,11);cx.fillStyle=z.path;cx.fillRect(tl.x-200,G+8,400,300);
-  for(const o of obs)drawObs(o);
-  drawObi();drawParts();
+  const v0=tl.x-4-r,v1=tl.x-4+r;// the slice of the world inside the circle
+  for(const o of obs){const ox=o.wx-dist+(o.fly?o.fly.x:0);if(ox>v0-200&&ox<v1+200)drawObs(o)}
+  drawObi(v0,v1);drawParts(v0,v1);
   cx.restore();
   cx.strokeStyle=pz>.05?'#5fa82a':'#7a3a14';cx.lineWidth=4+3*pz;cx.beginPath();cx.arc(x0,y0,r,0,Math.PI*2);cx.stroke();
   cx.fillStyle=pz>.05?'#5fa82a':'#7a3a14';cx.beginPath();cx.roundRect(x0-32,y0-r-12,64,20,8);cx.fill();
@@ -1714,8 +1767,9 @@ function draw(){
   if(flash){cx.fillStyle=`rgba(255,255,255,${flash*.85})`;cx.fillRect(0,0,W,H)}
   if(state!=='title'){if(S[n-1].x<4)bumCam(S);hud()}
 }
-function drawParts(){
+function drawParts(v0,v1){
   for(const p of parts){
+    if(v0!==undefined&&(p.x<v0-140||p.x>v1+140))continue;
     cx.globalAlpha=Math.max(0,Math.min(1,p.life*(p.gas?1.2:2)));
     if(p.gas){ell(p.x,p.y,p.r*(2-p.life*.8),p.r*(1.7-p.life*.6),p.col)}
     else if(p.txt){cx.font=(p.big?'700 26px':'700 18px')+' Fredoka,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillStyle='#fff';cx.strokeStyle='#8a3d12';cx.lineWidth=3;cx.strokeText(p.txt,p.x,p.y);cx.fillText(p.txt,p.x,p.y)}
@@ -1731,7 +1785,8 @@ let slowT=0,qT=0;
 function frame(nw){
   const raw=nw-last,dt=Math.min(.05,raw/1000);last=nw;
   if(DB.pend){DB.lat.push(performance.now()-DB.pend);if(DB.lat.length>10)DB.lat.shift();DB.pend=0}
-  update(dt);draw();
+  const c0=dbg?performance.now():0;update(dt);const c1=dbg?performance.now():0;draw();
+  if(dbg){const c2=performance.now();DB.cu=(DB.cu||0)*.9+(c1-c0)*.1;DB.cd=(DB.cd||0)*.9+(c2-c1)*.1}
   if(raw>0&&raw<250){DB.fr.push(raw);if(DB.fr.length>120)DB.fr.shift()}
   // auto quality: if a run keeps dropping under ~42fps, drop the night glow, then render at a lower resolution
   if(state==='play'&&!paused&&raw<250){slowT=raw>24?slowT+raw:Math.max(0,slowT-raw*.5);qT+=raw;
@@ -1749,10 +1804,11 @@ function dbgDraw(){
   let inFrame='?';try{inFrame=window.top!==window.self?'in a frame':'own page'}catch(e){inFrame='in a frame'}
   const L=[
     `${k?f1(1000/(sum/k)):0} fps  worst ${f1(worst)}ms  quality ${['high','no glow','low res'][q]}`,
+    `cpu: update ${(DB.cu||0).toFixed(2)}ms  draw ${(DB.cd||0).toFixed(2)}ms`,
     `tap→frame ${lat.length?f1(lat[lat.length-1]):'-'}ms  avg ${f1(la)}ms`,
     `last tap: ${DB.last||'-'}`,
     `jump ${rs_.jump||0}  double ${rs_.double||0}  fart ${rs_.fart||0}  buffer ${rs_.buffer||0}  none ${rs_.none||0}`,
-    `body ${n}/${MAXN}  fat ${fat.toFixed(2)}  path pts ${hist.length}`,
+    `body ${n}/${MAXN}  fat ${fat.toFixed(2)}  path points ${pN}`,
     `obstacles ${obs.length}  treats ${treats.length}  particles ${parts.length}`,
     `screen ${cssW}×${cssH}  ${cssH>cssW?'portrait':'landscape'}  zoom ${VS.toFixed(2)}`,
     `pixels ${cv.width}×${cv.height}  dpr ${dprUsed}/${+(devicePixelRatio||1).toFixed(2)}`,
