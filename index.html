@@ -140,6 +140,8 @@ const STOMP_TOP=.4,     // how much of the critter's height, from the top, count
       ASSIST_PULL=3,    // pull per frame at 60fps (px)
       ASSIST_MAX=30,    // most he can be pulled in one fall (px)
       ASSIST_FALL=.8;   // gravity multiplier on the frames the magnet is working (1 = no slowing)
+// Economy: Endless and Daily runs bank 1 extra hot dog per this much distance, on top of the ones eaten (see ECONOMY.md)
+const DIST_PER_DOG=3500;
 
 
 /* ---------- places ---------- */
@@ -711,11 +713,12 @@ function start(i){
   if(ac){nextBeat=ac.currentTime+.05;step=0}
   ptStart();
 }
-let newBest=false,oldBest=0;
+let newBest=false,oldBest=0,distDogs=0;
 function die(o){
   ptEnd('death',o);
   state='over';$('pz').hidden=true;deadT=0;shake=14;killType=o.type;sfx.crash();bk.hidden=true;hitStop=.12;buzz([40,30,90]);
-  wallet+=bones;
+  distDogs=LV?0:Math.floor(dist/DIST_PER_DOG);// distance bonus, Endless and Daily only
+  wallet+=bones+distDogs;
   const sc=score();oldBest=best;newBest=!LV&&!daily&&sc>best;if(daily)dailyDone(sc);
   if(newBest){best=sc;try{localStorage.setItem('obi-best',best)}catch(e){}}
   save();
@@ -733,7 +736,7 @@ function showOver(){
   ovT.textContent=killType==='van'?'Obi got caught by the dog-catcher!':killType==='bigcat'?'Obi got squashed by a giant cat!':'Obi bonked '+DEF[killType].name+'!';
   ovP.textContent=pick(fat>.6&&Math.random()<.6?LINES.chonk:LINES[killType].concat(LINES.any));
   cardMode='over';starsEl.innerHTML='';miss.hidden=true;setAlt(0,1,0);dayBtn.hidden=true;shareBtn.hidden=!!LV;
-  const dogs=`+${bones} hot dog${bones===1?'':'s'} banked`;
+  const dogs=`+${bones+distDogs} hot dog${bones+distDogs===1?'':'s'} banked`+(distDogs?` (${distDogs} for distance)`:'');
   if(LV){
     const pc=Math.min(99,Math.floor(lt/LV.sec*100));
     near.textContent=pc>=70?`So close! ${pc}% of the way to the van!`:`${pc}% of the way to the van`;
