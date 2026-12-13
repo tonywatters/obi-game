@@ -237,17 +237,17 @@ const MISSIONS=[
 const COATS=[
   {id:'red',name:'Classic red',cost:0,fur:'#a64f1d',belly:'#c8803f',leg:'#6e3214',ear:'#6a2e10'},
   {id:'bt',name:'Black & tan',cost:40,fur:'#2b211c',belly:'#b5652a',leg:'#b5652a',ear:'#1a1410'},
-  {id:'choc',name:'Chocolate',cost:80,fur:'#5c3317',belly:'#8a5530',leg:'#3e200c',ear:'#3a1d0a'},
-  {id:'cream',name:'Cream',cost:150,fur:'#e2c493',belly:'#f6e6c6',leg:'#b8935c',ear:'#c9a066'},
-  {id:'dapple',name:'Dapple',cost:250,fur:'#7d6a5c',belly:'#c9b49e',leg:'#4e4038',ear:'#4e4038',spots:1},
-  {id:'gold',name:'Solid gold',cost:500,fur:'#e0a526',belly:'#ffd86b',leg:'#a87412',ear:'#b8801a',shine:1}
+  {id:'choc',name:'Chocolate',cost:100,fur:'#5c3317',belly:'#8a5530',leg:'#3e200c',ear:'#3a1d0a'},
+  {id:'cream',name:'Cream',cost:200,fur:'#e2c493',belly:'#f6e6c6',leg:'#b8935c',ear:'#c9a066'},
+  {id:'dapple',name:'Dapple',cost:420,fur:'#7d6a5c',belly:'#c9b49e',leg:'#4e4038',ear:'#4e4038',spots:1},
+  {id:'gold',name:'Solid gold',cost:800,fur:'#e0a526',belly:'#ffd86b',leg:'#a87412',ear:'#b8801a',shine:1}
 ];
 const HATS=[
   {id:'none',name:'No hat',cost:0},
   {id:'party hat',name:'Party hat',stars:1},{id:'sunglasses',name:'Sunglasses',stars:3},{id:'crown',name:'Crown',stars:5},{id:'hot-dog bun',name:'Hot-dog bun',stars:8},
-  {id:'pirate',name:'Pirate hat',cost:60},{id:'chef',name:'Chef hat',cost:120},{id:'cowboy',name:'Cowboy hat',cost:200},{id:'propeller',name:'Propeller cap',cost:350}
+  {id:'pirate',name:'Pirate hat',cost:60},{id:'chef',name:'Chef hat',cost:140},{id:'cowboy',name:'Cowboy hat',cost:260},{id:'propeller',name:'Propeller cap',cost:550}
 ];
-const FARTS=[{id:'classic',name:'Classic parp',cost:0},{id:'squeak',name:'Squeaky',cost:50},{id:'tuba',name:'Tuba',cost:150},{id:'trumpet',name:'Fanfare',cost:300}];
+const FARTS=[{id:'classic',name:'Classic parp',cost:0},{id:'squeak',name:'Squeaky',cost:50},{id:'tuba',name:'Tuba',cost:180},{id:'trumpet',name:'Fanfare',cost:350}];
 const CAT={coat:COATS,hat:HATS,fart:FARTS};
 let dailyRec={last:'',streak:0,day:'',best:0,tries:0},learnt={},done=new Set(),owned=new Set(),wallet=0,eq={coat:'red',hat:'none',fart:'classic'},lvS=[];// lvS: per level, star bits (1 finished, 2 hot dogs, 4 combo)
 try{
