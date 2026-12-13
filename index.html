@@ -798,7 +798,7 @@ function teach(){
     if(k_==='stomp'&&learnt.jump){const o=obs.find(o=>!o.gone&&!o.squash&&DEF[o.type].run&&near_(o.wx-dist,330));
       if(o)h={txt:'Land on it to BONK it!',o,slow:1,until:()=>!!o.squash||o.wx-dist<hx-30}}
     if(k_==='bird'){const o=obs.find(o=>!o.gone&&!o.fly&&DEF[o.type].fly&&near_(o.wx-dist,420));
-      if(o)h={txt:'Pigeon! Stay on the ground',o,until:()=>o.gone||o.wx-dist<hx-30}}
+      if(o)h={txt:'Pigeon! Run under it, or land on it',o,until:()=>o.gone||o.wx-dist<hx-30}}
     if(k_==='zoom'){const b=treats.find(b=>b.kind==='ball'&&!b.got&&near_(b.wx-dist,400));
       if(b)h={txt:'Grab the ball for ZOOMIES!',b,until:()=>b.got||b.wx-dist<hx-30}}
     if(k_==='junk'){const b=treats.find(b=>b.kind==='junk'&&!b.got&&near_(b.wx-dist,400));
@@ -1058,6 +1058,8 @@ function box(o,x){
 function paws(S){return{x0:hx-PAW_BACK,x1:hx+PAW_FRONT,y:Math.max(S[1].y+R+LEG-2,S[2].y+R+LEG-2,S[0].y+R)}}
 // The stomp zone: the critter's top band, widened by how far it slides past Obi in STOMP_GRACE seconds
 function stompZone(o,bx,v){const m=(v+Math.max(0,o.vx))*STOMP_GRACE;return[bx[0]-m,bx[1],bx[2]+m,bx[1]+(bx[3]-bx[1])*STOMP_TOP]}
+// Things Obi can bounce on: ground critters (squashed flat) and low-flying birds (knocked tumbling away)
+const stompable=o=>!!(DEF[o.type].run||DEF[o.type].fly);
 let pawPrev=1e9,assistUsed=0,assistOn=false,assistSeen=null;
 // Where would Obi's front edge be, relative to the critter, when his underside reaches its top? Returns the gap (px)
 // from his front edge to the critter's near edge at that moment (>0 means he'd come down short of it).
@@ -1071,7 +1073,7 @@ function stompAssist(dt,v){
   assistOn=false;assistSeen=null;
   if(grounded||vy<=0||boss){if(grounded)assistUsed=0;return}
   let best=null;
-  for(const o of obs){if(o.fly||o.gone||o.squash||!DEF[o.type].run)continue;
+  for(const o of obs){if(o.fly||o.gone||o.squash||!stompable(o))continue;
     const L=landGap(o,v);if(!L)continue;if(!best||Math.abs(L.gap)<Math.abs(best.gap))best=L}
   if(!best)return;assistSeen=best;
   if(best.gap>0&&best.gap<=ASSIST_RANGE&&assistUsed<ASSIST_MAX){
@@ -1081,10 +1083,13 @@ function stompAssist(dt,v){
 }
 function stomp(o){
   if(ptRun){ptRun.c.stomped++;if(assistUsed>0)ptRun.c.magnetHelped++;o.ptm=1}
-  o.squash={t:0};o.vx=1e-4;
+  const bird=!!DEF[o.type].fly,y=box(o,o.wx-dist)[1];
+  if(bird){o.fly={x:0,y:0,vx:-120-Math.random()*80,vy:180,r:0,bird:1};rs.bonk++}// knocked down and away, spinning
+  else{o.squash={t:0};o.vx=1e-4}
   vy=JV*.84;grounded=false;airJumps=0;holdT=.2;stompRun++;rs.stomp=(rs.stomp||0)+1;
   assistUsed=0;sfx.boing();hitStop=.05;shake=Math.max(shake,4);buzz(18);chainUp();
-  const x=o.wx-dist,y=G-DEF[o.type].h;
+  const x=o.wx-dist;
+  if(bird)for(let i=0;i<6;i++)parts.push({x,y:y+6,vx:(Math.random()-.5)*160,vy:-60-Math.random()*120,life:.6,col:o.type==='gull'?'#ffffff':'#b8bccb'});// feathers
   puff(x,y,'#fff',7,(stompRun>1?`×${stompRun} `:'')+'BONK! +'+addPts(10*stompRun));
   if(Math.random()<.3)bubbles.push({head:true,txt:pick(['boing!','sorry!','wheee','oops']),life:.9});
 }
@@ -1276,11 +1281,11 @@ function update(dt){
   for(const o of obs){
     if(o.fly||o.gone||o.squash)continue;
     const bx=box(o,o.wx-dist);
-    if(ptRun&&!o.ptm&&DEF[o.type].run&&bx[2]<hx-PAW_BACK){o.ptm=1;ptRun.c.jumpedOver++}// playtest: a critter got past Obi's front without a stomp or bonk
+    if(ptRun&&!o.ptm&&stompable(o)&&bx[2]<hx-PAW_BACK){o.ptm=1;ptRun.c.jumpedOver++}// playtest: a critter got past Obi's front without a stomp or bonk
     // coming down onto a small critter from above bonks it flat and bounces Obi off
     // Mario-style: Obi's front end moved down this frame (falling, including the frame he lands) and passed
     // through the critter's top band. Rising or running along the ground never counts.
-    if(DEF[o.type].run&&pw.y>pp+.5){const z=stompZone(o,bx,v);
+    if(stompable(o)&&pw.y>pp+.5){const z=stompZone(o,bx,v);
       if(pw.x1>z[0]&&pw.x0<z[2]&&pp<=z[3]&&pw.y>=z[1]){stomp(o);continue}}
     let hit=hits(hc.x,hc.y,9,bx);
     if(!hit)hit=bodyHits(S,bx);
@@ -1631,7 +1636,7 @@ function drawObs(o){
   let x=o.wx-dist;
   const sqz=o.squash&&o.squash.t<.9,sqk=sqz?Math.min(1,o.squash.t*12)*(o.squash.t>.75?(.9-o.squash.t)/.15:1):0;
   if(sqz){cx.save();cx.translate(x,G);cx.scale(1+.6*sqk,1-.7*sqk);cx.translate(-x,-G)}
-  if(o.fly){cx.save();cx.translate(x+o.fly.x,G-20+o.fly.y);cx.rotate(o.fly.r);cx.translate(-x,-(G-20))}
+  if(o.fly){const py=o.fly.bird?G-55:G-20;cx.save();cx.translate(x+o.fly.x,py+o.fly.y);cx.rotate(o.fly.r);cx.translate(-x,-py)}
   if(o.gone&&o.up){cx.save();cx.translate(0,o.up)}
   const near=x-hx<260;
   switch(o.type){
@@ -1925,7 +1930,7 @@ function frame(nw){
 // Debug: stomp zones (green = top band incl. forgiveness), critter body boxes (red) and Obi's front paws (yellow)
 function dbgWorld(S){
   cx.save();cx.lineWidth=1.5;const v=vNow;
-  for(const o of obs){if(o.fly||o.gone||!DEF[o.type].run)continue;const bx=box(o,o.wx-dist);
+  for(const o of obs){if(o.fly||o.gone||!stompable(o))continue;const bx=box(o,o.wx-dist);
     cx.strokeStyle='rgba(255,60,60,.9)';cx.strokeRect(bx[0],bx[1],bx[2]-bx[0],bx[3]-bx[1]);
     if(o.squash)continue;const z=stompZone(o,bx,v);
     cx.fillStyle='rgba(90,170,255,.25)';cx.fillRect(bx[0]-ASSIST_RANGE,bx[1]-6,ASSIST_RANGE,4);// magnet reach: where his predicted front edge can be
