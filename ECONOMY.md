@@ -2,7 +2,19 @@
 
 December 2026. Prices and rules below are as of the build deployed on 13 December 2026, before the price change.
 
-**Update, 13 December 2026: the proposed price curve (below) is now live in the game.** The other suggestions (more Endless income, skill rewards, a use for hot dogs after the shop, mission-hat changes) have not been made. The measurements in this document were taken at the old prices; income per run is unaffected by prices.
+**Updates, 13 December 2026:**
+- **The proposed price curve (below) is live in the game.**
+- **The Endless and Daily distance bonus is live:** 1 extra hot dog per 3,500 of distance (`DIST_PER_DOG` at the top of the game script), banked when the run ends and shown on the game-over card. Measured with the economy bot, banked income is now:
+
+  | | New | Average | Skilled |
+  |---|---|---|---|
+  | Endless, per minute (was ~10) | ~14 | ~17 | ~18.5 |
+  | Daily, per minute (was ~10) | ~18 | ~19 | ~17 |
+
+  Faster runs cover more distance, so the bonus pays a little more to players who survive longer. For an average player, the rest of the shop after Story now takes about 2.3 hours instead of about 3.9.
+- Not yet done: skill rewards, a use for hot dogs after the shop, and the mission-hat changes.
+
+The measurements in the rest of this document were taken before these changes.
 
 ## How hot dogs work today
 
