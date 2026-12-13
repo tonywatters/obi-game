@@ -73,8 +73,8 @@ button:focus-visible{outline:3px solid #ffcc33;outline-offset:3px}
 #near{background:#ffcc33;color:#5a2a0e;border-radius:10px;padding:6px 10px;font-weight:700}
 #near:empty,#prog:empty{display:none}
 #prog{font-size:14px;color:#7a4a2a;margin:0 0 12px}
-#prog .track{height:8px;background:#ead6b8;border-radius:4px;margin-top:4px;overflow:hidden}
-#prog .fill{height:100%;background:#e0532f;border-radius:4px}
+#prog .track,#vend .track{height:8px;background:#ead6b8;border-radius:4px;margin-top:4px;overflow:hidden}
+#prog .fill,#vend .fill{height:100%;background:#e0532f;border-radius:4px}
 .card[hidden]{display:none}
 .tabs{display:flex;gap:6px;justify-content:center;margin:8px 0}
 .tabs button{min-height:40px;padding:0 14px;font-size:15px;background:#ead6b8;color:#5a2a0e;box-shadow:none}
@@ -84,6 +84,7 @@ button:focus-visible{outline:3px solid #ffcc33;outline-offset:3px}
 #items button small{font:500 13px Fredoka,system-ui,sans-serif;color:#7a4a2a}
 #items button.on{border-color:#2f6bff}
 #items button.lock{opacity:.55}
+#vend{margin:0 0 10px}#vend p{margin:0 0 6px}#vend .row{margin-top:8px}
 .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .bar button{background:var(--frame);box-shadow:0 4px 0 rgba(0,0,0,.3);font-size:16px}
 .bar span{font-size:15px}
@@ -116,7 +117,7 @@ button:focus-visible{outline:3px solid #ffcc33;outline-offset:3px}
 <canvas id="cv" aria-label="Obi the dachshund running"></canvas><div id="sa" aria-hidden="true"></div>
 <button id="bk" hidden aria-label="Bark">Woof!</button><button id="pz" hidden aria-label="Pause">II</button>
 <div id="ov"><div class="card" id="card"><h2 id="ovT">Ready, Obi?</h2><p id="ovP">Obi has escaped to chase the hot-dog van! Tap, click or press space to jump.</p><div id="stars"></div><p id="near"></p><p id="ovS"></p><div id="prog"></div><div id="miss"></div><div class="row"><button id="go">Play</button><button id="shareBtn" hidden>Share</button></div><div class="row"><button id="dayBtn" hidden>Daily run</button></div><div class="row alt"><button id="againBtn" hidden>Again</button><button id="lvBtn">Levels</button><button id="endBtn">Endless</button><button id="shopBtn">Shop</button></div><div class="opts"><button id="snd">Sound: on</button><button id="vib" hidden>Vibration: on</button><button id="fs" hidden>Full screen</button><button id="storyBtn">Story</button><button id="ptBtn">Playtest log: off</button><button id="ptExp" hidden>Export playtest</button><button id="endingBtn" hidden>Ending</button></div></div>
-<div class="card" id="shop" hidden><h2>Obi's shop</h2><p id="wal"></p><div class="tabs"><button data-tab="coat">Coats</button><button data-tab="hat">Hats</button><button data-tab="fart">Farts</button></div><div id="items"></div><div class="row"><button id="back">Back</button></div></div>
+<div class="card" id="shop" hidden><h2>Obi's shop</h2><p id="wal"></p><div class="tabs"><button data-tab="coat">Coats</button><button data-tab="hat">Hats</button><button data-tab="fart">Farts</button></div><div id="items"></div><div id="vend" hidden><p id="vendMsg"></p><div class="track"><div class="fill" id="vendFill"></div></div><div class="row"><button id="feed">Feed the vendor</button></div></div><div class="row"><button id="back">Back</button></div></div>
 <div class="card" id="shareC" hidden><h2>Share your run</h2><img id="shareImg" alt="A picture of your run"><p id="shareMsg"></p><div class="row"><button id="shareGo">Share</button><button id="shareSave">Save picture</button><button id="shareCopy">Copy text</button></div><div class="row alt"><button id="shareBack">Back</button></div></div>
 <div class="card" id="ptC" hidden><h2>Playtest log</h2><p id="ptMsg"></p><textarea id="ptTxt" readonly aria-label="Playtest log as JSON"></textarea><div class="row"><button id="ptCopy">Copy JSON</button><button id="ptClear">Clear log</button></div><div class="row alt"><button id="ptBack">Back</button></div></div>
 <div class="card" id="map" hidden><h2>Levels</h2><p id="mapS"></p><div id="lvls"></div><div class="row"><button id="mapBack">Back</button></div></div></div>
@@ -244,20 +245,22 @@ const COATS=[
   {id:'choc',name:'Chocolate',cost:100,fur:'#5c3317',belly:'#8a5530',leg:'#3e200c',ear:'#3a1d0a'},
   {id:'cream',name:'Cream',cost:200,fur:'#e2c493',belly:'#f6e6c6',leg:'#b8935c',ear:'#c9a066'},
   {id:'dapple',name:'Dapple',cost:420,fur:'#7d6a5c',belly:'#c9b49e',leg:'#4e4038',ear:'#4e4038',spots:1},
-  {id:'gold',name:'Solid gold',cost:800,fur:'#e0a526',belly:'#ffd86b',leg:'#a87412',ear:'#b8801a',shine:1}
+  {id:'gold',name:'Solid gold',cost:800,fur:'#e0a526',belly:'#ffd86b',leg:'#a87412',ear:'#b8801a',shine:1},
+  {id:'plat',name:'Platinum',fed:1000,fur:'#aeb8c2',belly:'#e6edf2',leg:'#6f7a85',ear:'#7c8792',shine:1}
 ];
 const HATS=[
   {id:'none',name:'No hat',cost:0},
   {id:'party hat',name:'Party hat',stars:1},{id:'sunglasses',name:'Sunglasses',stars:3},{id:'crown',name:'Crown',stars:5},{id:'hot-dog bun',name:'Hot-dog bun',stars:12},{id:'grad',name:'Graduation cap',stars:16},
-  {id:'pirate',name:'Pirate hat',cost:60},{id:'chef',name:'Chef hat',cost:140},{id:'cowboy',name:'Cowboy hat',cost:260},{id:'propeller',name:'Propeller cap',cost:550}
+  {id:'pirate',name:'Pirate hat',cost:60},{id:'chef',name:'Chef hat',cost:140},{id:'cowboy',name:'Cowboy hat',cost:260},{id:'propeller',name:'Propeller cap',cost:550},{id:'vendor',name:"Vendor's cap",fed:2500}
 ];
 const FARTS=[{id:'classic',name:'Classic parp',cost:0},{id:'squeak',name:'Squeaky',cost:50},{id:'tuba',name:'Tuba',cost:180},{id:'trumpet',name:'Fanfare',cost:350}];
 const CAT={coat:COATS,hat:HATS,fart:FARTS};
-let dailyRec={last:'',streak:0,day:'',best:0,tries:0},learnt={},done=new Set(),owned=new Set(),wallet=0,eq={coat:'red',hat:'none',fart:'classic'},lvS=[];// lvS: per level, star bits (1 finished, 2 hot dogs, 4 combo)
+let dailyRec={last:'',streak:0,day:'',best:0,tries:0},learnt={},done=new Set(),owned=new Set(),wallet=0,fed=0,eq={coat:'red',hat:'none',fart:'classic'},lvS=[];// lvS: per level, star bits (1 finished, 2 hot dogs, 4 combo)
 try{
   done=new Set(JSON.parse(localStorage.getItem('obi-done')||'[]'));
   owned=new Set(JSON.parse(localStorage.getItem('obi-owned')||'[]'));
   wallet=+localStorage.getItem('obi-dogs')||0;
+  fed=+localStorage.getItem('obi-fed')||0;
   eq=Object.assign(eq,JSON.parse(localStorage.getItem('obi-eq')||'{}'));
   lvS=JSON.parse(localStorage.getItem('obi-lv')||'[]');
   dailyRec=Object.assign(dailyRec,JSON.parse(localStorage.getItem('obi-daily')||'{}'));
@@ -272,12 +275,17 @@ try{
   // the Hot-dog bun used to unlock at 8 missions (now 12): players who already earned it keep it
   if(!localStorage.getItem('obi-hats2')){if(done.size>=8)owned.add('hat:hot-dog bun');localStorage.setItem('obi-hats2','1');localStorage.setItem('obi-owned',JSON.stringify([...owned]))}
 }catch(e){}
-const has=(cat,it)=>it.stars?done.size>=it.stars||owned.has(cat+':'+it.id):!it.cost||owned.has(cat+':'+it.id);
+const has=(cat,it)=>it.stars?done.size>=it.stars||owned.has(cat+':'+it.id):it.fed?fed>=it.fed:!it.cost||owned.has(cat+':'+it.id);
+/* After the shop: once every item with a price is bought, spare hot dogs can be fed to the hot-dog vendor.
+   Feeding him unlocks the items marked fed: (a running total), and the count keeps going after that. */
+const FEED_STEP=100;
+const shopDone=()=>{for(const c in CAT)for(const it of CAT[c])if(it.cost&&!has(c,it))return false;return true};
+const nextFed=()=>{let b=null;for(const c in CAT)for(const it of CAT[c])if(it.fed&&fed<it.fed&&(!b||it.fed<b.fed))b=it;return b};
 const item=(cat,id)=>CAT[cat].find(x=>x.id===id)||CAT[cat][0];
 const coat=()=>item('coat',eq.coat);
 function save(){try{
   localStorage.setItem('obi-done',JSON.stringify([...done]));localStorage.setItem('obi-owned',JSON.stringify([...owned]));
-  localStorage.setItem('obi-dogs',wallet);localStorage.setItem('obi-eq',JSON.stringify(eq));localStorage.setItem('obi-lv',JSON.stringify(lvS));localStorage.setItem('obi-daily',JSON.stringify(dailyRec));localStorage.setItem('obi-learnt',JSON.stringify(learnt));
+  localStorage.setItem('obi-dogs',wallet);localStorage.setItem('obi-fed',fed);localStorage.setItem('obi-eq',JSON.stringify(eq));localStorage.setItem('obi-lv',JSON.stringify(lvS));localStorage.setItem('obi-daily',JSON.stringify(dailyRec));localStorage.setItem('obi-learnt',JSON.stringify(learnt));
 }catch(e){}}
 function nextBuy(){// cheapest thing not owned yet
   let b=null;for(const c in CAT)for(const it of CAT[c])if(it.cost&&!has(c,it)&&(!b||it.cost<b.it.cost))b={c,it};
@@ -661,10 +669,23 @@ function renderShop(){
   for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b.dataset.tab===tab);
   items.innerHTML=CAT[tab].map(it=>{
     const own=has(tab,it),on=eq[tab]===it.id,can=it.cost&&wallet>=it.cost;
-    const sub=on?(tab==='fart'?'Selected':'Wearing'):own?(tab==='fart'?'Tap to pick':'Tap to wear'):it.stars?`${it.stars} missions`:`${it.cost} hot dogs`;
+    const sub=on?(tab==='fart'?'Selected':'Wearing'):own?(tab==='fart'?'Tap to pick':'Tap to wear'):it.stars?`${it.stars} missions`:it.fed?`Feed the vendor ${it.fed.toLocaleString()}`:`${it.cost} hot dogs`;
     return `<button class="${on?'on':''}${!own&&!can?' lock':''}" data-id="${it.id}"><span>${it.name}</span><small>${sub}</small></button>`;
   }).join('');
+  const v=$('vend'),open=shopDone();v.hidden=!open;
+  if(open){const nf=nextFed(),give=Math.min(FEED_STEP,wallet);
+    $('vendMsg').textContent=nf?`Everything's bought! Feed spare hot dogs to the hot-dog vendor: ${fed.toLocaleString()} of ${nf.fed.toLocaleString()} for the ${nf.name}.`
+      :`You've fed the hot-dog vendor ${fed.toLocaleString()} hot dogs. He thinks Obi is the best dog in town.`;
+    $('vendFill').style.width=(nf?Math.min(100,fed/nf.fed*100):100)+'%';
+    const fb=$('feed');fb.disabled=!give;fb.textContent=give?`Feed him ${give}`:'No hot dogs to feed';}
 }
+$('feed').addEventListener('click',()=>{
+  const give=Math.min(FEED_STEP,wallet);if(!give||!shopDone())return;
+  const before=nextFed();wallet-=give;fed+=give;initAudio();sfx.star();buzz(15);
+  if(before&&fed>=before.fed){const cat=COATS.includes(before)?'coat':'hat';eq[cat]=before.id;tab=cat}
+  save();renderShop();
+  if(before&&fed>=before.fed)$('wal').textContent=`The vendor gave Obi the ${before.name}! You have ${wallet} hot dog${wallet===1?'':'s'} to spend.`;
+});
 function openShop(){$('card').hidden=true;$('shop').hidden=false;renderShop()}
 function closeShop(){$('shop').hidden=true;$('map').hidden=true;$('card').hidden=false;renderCard()}
 shopBtn.addEventListener('click',openShop);
@@ -674,7 +695,7 @@ items.addEventListener('click',e=>{
   const b=e.target.closest('button[data-id]');if(!b)return;
   const it=CAT[tab].find(x=>x.id===b.dataset.id);
   if(!has(tab,it)){
-    if(!it.cost||wallet<it.cost){b.querySelector('small').textContent=it.stars?`Finish ${it.stars} missions`:`Need ${it.cost-wallet} more`;return}
+    if(!it.cost||wallet<it.cost){b.querySelector('small').textContent=it.stars?`Finish ${it.stars} missions`:it.fed?(shopDone()?`Feed ${(it.fed-fed).toLocaleString()} more`:'Buy the rest of the shop first'):`Need ${it.cost-wallet} more`;return}
     wallet-=it.cost;owned.add(tab+':'+it.id);initAudio();sfx.star();
   }
   eq[tab]=it.id;save();
@@ -757,7 +778,7 @@ function showOver(){
     near.textContent=nearMiss();
     ovS.textContent=`Score ${score()} · Best ${best}`;
     const nb=nextBuy();
-    prog.innerHTML=nb?`${dogs} · ${Math.max(0,nb.it.cost-wallet)} more for the ${nb.it.name}<div class="track"><div class="fill" style="width:${Math.min(100,wallet/nb.it.cost*100)}%"></div></div>`:dogs;
+    prog.innerHTML=nb?`${dogs} · ${Math.max(0,nb.it.cost-wallet)} more for the ${nb.it.name}<div class="track"><div class="fill" style="width:${Math.min(100,wallet/nb.it.cost*100)}%"></div></div>`:nextFed()?`${dogs} · feed them to the vendor in the shop`:dogs;
     go.textContent='Play again';
   }
   closeShop();ov.hidden=false;
@@ -1812,6 +1833,8 @@ function drawObi(v0,v1){
   if(fitN==='grad'){cx.fillStyle='#1d1d22';cx.beginPath();cx.roundRect(3,-22,14,7,2);cx.fill();// cap
     poly('#2a2a33',[-4,-23,10,-29,24,-23,10,-18]);ell(10,-23.5,1.8,1.4,'#ffd21f');// board and button
     const sw=Math.sin(t*(state==='play'?9:3))*2;cx.strokeStyle='#ffd21f';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(10,-23.5);cx.lineTo(21,-22);cx.lineTo(21+sw,-14);cx.stroke();ell(21+sw,-13,2,3,'#ffd21f')}// swinging tassel
+  if(fitN==='vendor'){poly('#fff',[0,-15,20,-15,17,-26,3,-26]);cx.fillStyle='#e0304a';for(const sx of[3.5,10,16.5])cx.fillRect(sx-1.6,-26,3.2,11);// striped paper cap
+    cx.fillStyle='#e0304a';cx.fillRect(-1,-17,23,3);ell(10,-21,4.5,2,'#e9b36a');ell(10,-21,4,1,'#b5532a')}// brim and hot-dog badge
   if(fitN==='propeller'){cx.fillStyle='#2f6bff';cx.beginPath();cx.arc(10,-16,9,Math.PI,0);cx.fill();ell(10,-16,10,2,'#ffcc33');cx.fillStyle='#333';cx.fillRect(9,-28,2,4);
     const sp=Math.abs(Math.cos(t*(state==='play'?25:6)));ell(10,-28,10*sp+1,2,'#ff3b3b');ell(10,-28,3,2,'#ffcc33')}
   cx.restore();
