@@ -96,6 +96,9 @@ button:focus-visible{outline:3px solid #ffcc33;outline-offset:3px}
 .opts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .opts button{background:none;box-shadow:none;color:#7a4a2a;font:500 14px Fredoka,system-ui,sans-serif;min-height:36px;padding:0 6px;text-decoration:underline}
 .opts button[hidden]{display:none}
+#ptTxt{width:100%;height:150px;box-sizing:border-box;font:11px/1.3 ui-monospace,Menlo,monospace;border:2px solid #e2c9a3;border-radius:10px;padding:6px;background:#fffaf2;color:#3a2210;resize:vertical}
+#ptCopy,#ptClear{background:#e9d4b4;color:#5a2a0e;box-shadow:0 4px 0 #c2a47a;font-size:16px}
+#ptC .row{gap:8px}
 /* short or narrow screens: tighter cards so nothing is cut off */
 @media(max-height:560px),(max-width:420px){
   .card{padding:12px 16px;border-radius:14px}.card h2{font-size:23px}.card p{font-size:14px;margin-bottom:6px}
@@ -112,9 +115,10 @@ button:focus-visible{outline:3px solid #ffcc33;outline-offset:3px}
 <div class="stage">
 <canvas id="cv" aria-label="Obi the dachshund running"></canvas><div id="sa" aria-hidden="true"></div>
 <button id="bk" hidden aria-label="Bark">Woof!</button><button id="pz" hidden aria-label="Pause">II</button>
-<div id="ov"><div class="card" id="card"><h2 id="ovT">Ready, Obi?</h2><p id="ovP">Obi has escaped to chase the hot-dog van! Tap, click or press space to jump.</p><div id="stars"></div><p id="near"></p><p id="ovS"></p><div id="prog"></div><div id="miss"></div><div class="row"><button id="go">Play</button><button id="shareBtn" hidden>Share</button></div><div class="row"><button id="dayBtn" hidden>Daily run</button></div><div class="row alt"><button id="againBtn" hidden>Again</button><button id="lvBtn">Levels</button><button id="endBtn">Endless</button><button id="shopBtn">Shop</button></div><div class="opts"><button id="snd">Sound: on</button><button id="vib" hidden>Vibration: on</button><button id="fs" hidden>Full screen</button><button id="storyBtn">Story</button><button id="endingBtn" hidden>Ending</button></div></div>
+<div id="ov"><div class="card" id="card"><h2 id="ovT">Ready, Obi?</h2><p id="ovP">Obi has escaped to chase the hot-dog van! Tap, click or press space to jump.</p><div id="stars"></div><p id="near"></p><p id="ovS"></p><div id="prog"></div><div id="miss"></div><div class="row"><button id="go">Play</button><button id="shareBtn" hidden>Share</button></div><div class="row"><button id="dayBtn" hidden>Daily run</button></div><div class="row alt"><button id="againBtn" hidden>Again</button><button id="lvBtn">Levels</button><button id="endBtn">Endless</button><button id="shopBtn">Shop</button></div><div class="opts"><button id="snd">Sound: on</button><button id="vib" hidden>Vibration: on</button><button id="fs" hidden>Full screen</button><button id="storyBtn">Story</button><button id="ptBtn">Playtest log: off</button><button id="ptExp" hidden>Export playtest</button><button id="endingBtn" hidden>Ending</button></div></div>
 <div class="card" id="shop" hidden><h2>Obi's shop</h2><p id="wal"></p><div class="tabs"><button data-tab="coat">Coats</button><button data-tab="hat">Hats</button><button data-tab="fart">Farts</button></div><div id="items"></div><div class="row"><button id="back">Back</button></div></div>
 <div class="card" id="shareC" hidden><h2>Share your run</h2><img id="shareImg" alt="A picture of your run"><p id="shareMsg"></p><div class="row"><button id="shareGo">Share</button><button id="shareSave">Save picture</button><button id="shareCopy">Copy text</button></div><div class="row alt"><button id="shareBack">Back</button></div></div>
+<div class="card" id="ptC" hidden><h2>Playtest log</h2><p id="ptMsg"></p><textarea id="ptTxt" readonly aria-label="Playtest log as JSON"></textarea><div class="row"><button id="ptCopy">Copy JSON</button><button id="ptClear">Clear log</button></div><div class="row alt"><button id="ptBack">Back</button></div></div>
 <div class="card" id="map" hidden><h2>Levels</h2><p id="mapS"></p><div id="lvls"></div><div class="row"><button id="mapBack">Back</button></div></div></div>
 </div>
 <div class="bar"><span>Jump: tap, space or ↑ · Double jump: tap again in the air · Bark: Woof!, B or → · Mute: M · Pause: P</span></div>
@@ -705,9 +709,11 @@ function start(i){
   if(daily){if(daily.tw.n){n=daily.tw.n;pathReset(dist,hy);hx=targetX()}if(daily.tw.s0)speed=daily.tw.s0;toast(`Daily run: ${daily.tw.name}`);toast(daily.tw.desc,3)}
   else if(LV){toast(`Level ${lvI+1}: ${LV.name}`);toast(STORY[lvI],3.4);jingle(.045)}else toast('Endless: how far can Obi go?');
   if(ac){nextBeat=ac.currentTime+.05;step=0}
+  ptStart();
 }
 let newBest=false,oldBest=0;
 function die(o){
+  ptEnd('death',o);
   state='over';$('pz').hidden=true;deadT=0;shake=14;killType=o.type;sfx.crash();bk.hidden=true;hitStop=.12;buzz([40,30,90]);
   wallet+=bones;
   const sc=score();oldBest=best;newBest=!LV&&!daily&&sc>best;if(daily)dailyDone(sc);
@@ -751,6 +757,7 @@ function showOver(){
 }
 function win(){
   dayBtn.hidden=true;shareBtn.hidden=true;
+  ptEnd('win');
   state='win';$('pz').hidden=true;winT=0;hitStop=.06;bk.hidden=true;bowl.eat=1;jingle(.08);buzz(20);
   bubbles.push({follow:bowl,dx:66,y:G-106,txt:pick(['Good boy!','Oh, it\'s you!','Woah there!']),life:1.3});
   wallet+=bones;
@@ -900,6 +907,80 @@ if(canBuzz||canTick){$('vib').hidden=false;$('vib').textContent='Vibration: '+(b
 $('vib').addEventListener('click',()=>{buzzOn=!buzzOn;$('vib').textContent='Vibration: '+(buzzOn?'on':'off');try{localStorage.setItem('obi-buzz',buzzOn?'1':'0')}catch(e){}buzz(30)});
 
 function toast(txt,life){toasts.push({txt,life:life||2})}
+
+/* ---------- opt-in playtest log ----------
+   Off unless the player turns it on. Kept in this browser's localStorage only; nothing is ever sent anywhere.
+   It leaves the device only when the tester taps Export playtest and copies the JSON themselves. */
+let ptOn=false,PT=null,ptRun=null,ptClearArm=false;
+try{ptOn=localStorage.getItem('obi-playtest')==='1';PT=JSON.parse(localStorage.getItem('obi-playtest-log')||'null')}catch(e){}
+if(!PT||PT.format!==1)PT={format:1,started:null,levels:{}};
+function ptSave(){try{localStorage.setItem('obi-playtest-log',JSON.stringify(PT))}catch(e){}}
+function ptKey(){return daily?'daily':LV?'level '+(lvI+1):'endless'}
+function ptLevel(k){
+  return PT.levels[k]||(PT.levels[k]={name:k==='daily'?'Daily run':k==='endless'?'Endless':LV.name,runs:0,retries:0,wins:0,deaths:0,quits:0,
+    retriesBeforeFirstWin:null,causes:{},deathLog:[],finishTimes:[],critters:{stomped:0,jumpedOver:0,bonkedBy:0,magnetHelped:0},firstPlayed:new Date().toISOString()});
+}
+function ptStart(){
+  if(ptRun)ptEnd('quit');// a run left unfinished (back to the menu, or restarted from pause)
+  if(!ptOn)return;
+  if(!PT.started)PT.started=new Date().toISOString();
+  ptRun={k:ptKey(),t0:t,c:{stomped:0,jumpedOver:0,bonkedBy:0,magnetHelped:0}};
+  const L=ptLevel(ptRun.k);L.runs++;if(PT.last&&PT.last.k===ptRun.k&&PT.last.kind==='death')L.retries++;// straight back in after dying here
+  ptSave();
+}
+function ptEnd(kind,o){
+  const r=ptRun;if(!r)return;ptRun=null;PT.last={k:r.k,kind};
+  const L=ptLevel(r.k),time=+(LV?lt:t-r.t0).toFixed(1);
+  if(kind==='death'&&o&&DEF[o.type]&&DEF[o.type].run)r.c.bonkedBy++;
+  for(const k in r.c)L.critters[k]+=r.c[k];
+  if(kind==='death'){
+    const cause=o&&o.type||'unknown';L.deaths++;L.causes[cause]=(L.causes[cause]||0)+1;
+    L.deathLog.push({cause,seconds:time,percentOfLevel:LV?Math.min(99,Math.floor(lt/LV.sec*100)):null,place:ZONES[zone].name,
+      distance:Math.round(dist),score:score(),bodyLength:n,bossFight:!!boss,attempt:L.runs,at:new Date().toISOString()});
+    if(L.deathLog.length>150)L.deathLog.shift();
+  }else if(kind==='win'){
+    L.wins++;L.finishTimes.push(time);if(L.finishTimes.length>150)L.finishTimes.shift();
+    if(L.retriesBeforeFirstWin===null)L.retriesBeforeFirstWin=L.runs-1;
+  }else L.quits++;
+  ptSave();
+}
+function ptExport(){
+  const lv={},keys=Object.keys(PT.levels).sort((a,b)=>(parseInt(a.slice(6))||99)-(parseInt(b.slice(6))||99));
+  for(const k of keys){const L=PT.levels[k],c=L.critters,met=c.stomped+c.jumpedOver+c.bonkedBy,ft=L.finishTimes;
+    lv[k]={name:L.name,runs:L.runs,retries:L.retries||0,wins:L.wins,deaths:L.deaths,quits:L.quits,retriesBeforeFirstWin:L.retriesBeforeFirstWin,
+      finishSeconds:ft.length?{best:Math.min(...ft),average:+(ft.reduce((a,b)=>a+b,0)/ft.length).toFixed(1),all:ft}:null,
+      deathCauses:L.causes,
+      stomps:{crittersMet:met,stomped:c.stomped,jumpedOver:c.jumpedOver,bonkedBy:c.bonkedBy,successRate:met?+(c.stomped/met).toFixed(3):null,stompsHelpedByMagnet:c.magnetHelped},
+      deaths_detail:L.deathLog,firstPlayed:L.firstPlayed}}
+  return JSON.stringify({game:'Obi',format:1,exported:new Date().toISOString(),loggingSince:PT.started,
+    device:{screen:`${cssW}x${cssH}`,pixelRatio:+(devicePixelRatio||1).toFixed(2),touch:matchMedia('(pointer:coarse)').matches,browser:navigator.userAgent},
+    tuning:{STOMP_TOP,STOMP_GRACE,ASSIST_RANGE,ASSIST_PULL,ASSIST_MAX,ASSIST_FALL},levels:lv},null,1);
+}
+function ptRender(){
+  $('ptBtn').textContent='Playtest log: '+(ptOn?'on':'off');
+  $('ptExp').hidden=!ptOn&&!Object.keys(PT.levels).length;
+}
+function ptOpen(){
+  const runs=Object.values(PT.levels).reduce((a,L)=>a+L.runs,0);
+  $('ptTxt').value=ptExport();ptClearArm=false;$('ptClear').textContent='Clear log';
+  $('ptMsg').textContent=runs?`${runs} run${runs===1?'':'s'} logged on this device${ptOn?'':' (logging is off now)'}. Copy it and paste it into a message to send it.`:'Nothing logged yet. Play a few runs with the log on.';
+  $('card').hidden=true;$('ptC').hidden=false;ptCopy();
+}
+function ptCopy(){
+  const ta=$('ptTxt'),ok=()=>{$('ptMsg').textContent='Copied! Paste it into a message to send it.'},
+    manual=()=>{try{ta.focus();ta.select();if(document.execCommand('copy')){ok();return}}catch(e){}$('ptMsg').textContent="Couldn't copy automatically here. Select all the text in the box and copy it."};
+  if(!Object.keys(PT.levels).length)return;
+  (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(ok,manual);
+}
+$('ptBtn').addEventListener('click',()=>{ptOn=!ptOn;try{localStorage.setItem('obi-playtest',ptOn?'1':'0')}catch(e){}
+  if(!ptOn&&ptRun)ptRun=null;ptRender();toast(ptOn?'Playtest log on. It stays on this device.':'Playtest log off',2.2)});
+$('ptExp').addEventListener('click',ptOpen);
+$('ptCopy').addEventListener('click',ptCopy);
+$('ptClear').addEventListener('click',()=>{
+  if(!ptClearArm){ptClearArm=true;$('ptClear').textContent='Tap again to clear';return}
+  PT={format:1,started:null,levels:{}};ptRun=null;ptSave();ptRender();ptOpen();$('ptMsg').textContent='Log cleared.'});
+$('ptBack').addEventListener('click',()=>{$('ptC').hidden=true;$('card').hidden=false;ptRender()});
+ptRender();
 function puff(x,y,col,num,txt){
   for(let i=0;i<num;i++)parts.push({x,y,vx:(Math.random()-.5)*160,vy:-Math.random()*160,life:.5+Math.random()*.3,col});
   if(txt)parts.push({x,y:y-10,vx:0,vy:-60,life:.8,col:'#fff',txt});
@@ -999,6 +1080,7 @@ function stompAssist(dt,v){
   }
 }
 function stomp(o){
+  if(ptRun){ptRun.c.stomped++;if(assistUsed>0)ptRun.c.magnetHelped++;o.ptm=1}
   o.squash={t:0};o.vx=1e-4;
   vy=JV*.84;grounded=false;airJumps=0;holdT=.2;stompRun++;rs.stomp=(rs.stomp||0)+1;
   assistUsed=0;sfx.boing();hitStop=.05;shake=Math.max(shake,4);buzz(18);chainUp();
@@ -1194,6 +1276,7 @@ function update(dt){
   for(const o of obs){
     if(o.fly||o.gone||o.squash)continue;
     const bx=box(o,o.wx-dist);
+    if(ptRun&&!o.ptm&&DEF[o.type].run&&bx[2]<hx-PAW_BACK){o.ptm=1;ptRun.c.jumpedOver++}// playtest: a critter got past Obi's front without a stomp or bonk
     // coming down onto a small critter from above bonks it flat and bounces Obi off
     // Mario-style: Obi's front end moved down this frame (falling, including the frame he lands) and passed
     // through the critter's top band. Rising or running along the ground never counts.
