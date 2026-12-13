@@ -13,7 +13,16 @@ December 2026. Prices and rules below are as of the build deployed on 13 Decembe
 
   Faster runs cover more distance, so the bonus pays a little more to players who survive longer. For an average player, the rest of the shop after Story now takes about 2.3 hours instead of about 3.9.
 - **Stomp reward is live:** every stomp (critters and birds) banks 1 extra hot dog in every mode (`STOMP_DOGS`). It's shown in the stomp pop-up and on the run-end card. Endless income with it: average ~18 a minute, skilled ~22 (from ~17 and ~18.5), so skill now earns a little more. Story totals barely move (~800 for an average playthrough).
-- Not yet done: the ×5 combo bonus, a use for hot dogs after the shop, and the mission-hat changes.
+- **×5 combo bonus is live:** 5 hot dogs banked each time the combo climbs to ×5, in every mode, again after each break (`COMBO_DOGS`). It shows in the "Combo ×5! ON FIRE!" message and on the run-end card. ×5 combos turn out to be common even for new players, so this lifts everyone rather than mainly rewarding skill. Endless income with all the bonuses:
+
+  | Endless, per minute | New | Average | Skilled |
+  |---|---|---|---|
+  | Before any bonuses | ~10 | ~10 | ~10 |
+  | Distance + stomps | ~14 | ~18 | ~22 |
+  | Distance + stomps + ×5 combo (now) | ~18 | ~22 | ~25.5 |
+
+  That's above the 15–18 target. An average player now needs about 1.8 hours after Story to buy the whole shop. If that feels too quick, set `COMBO_DOGS` to 2 or lower `DIST_PER_DOG`'s payout (raise it to about 5,000).
+- Not yet done: a use for hot dogs after the shop, and the mission-hat changes.
 
 The measurements in the rest of this document were taken before these changes.
 
