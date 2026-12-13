@@ -129,7 +129,13 @@ const LEG=10,SP=13,GRAV=2300,JV=-800,MAXN=60,MINH=400,AIR=.85,EIGHTH=60/124/2,ZO
 const STOMP_TOP=.4,     // how much of the critter's height, from the top, counts as "on top" (0.4 = top 40%)
       STOMP_GRACE=.08,  // forgiveness in seconds: paws landing this much too early or too late still count
       PAW_BACK=21,      // Obi's front end (paws and chest) spans from this far behind the head point (hx)...
-      PAW_FRONT=10;     // ...to this far in front of it
+      PAW_FRONT=10,     // ...to this far in front of it
+// Stomp assist ("magnet"): while falling, if a critter is a little ahead of where Obi's front would come down,
+// ease him toward it and soften the fall. Kept small so it feels natural rather than steered.
+      ASSIST_RANGE=40,  // how far ahead of his predicted landing (px) a critter can be and still pull him
+      ASSIST_PULL=3,    // pull per frame at 60fps (px)
+      ASSIST_MAX=30,    // most he can be pulled in one fall (px)
+      ASSIST_FALL=.8;   // gravity multiplier on the frames the magnet is working (1 = no slowing)
 
 
 /* ---------- places ---------- */
@@ -354,7 +360,7 @@ function size(){
 }
 function reset(){
   speed=LV?LV.s0:280;dist=0;hy=rest();vy=0;grounded=true;n=7;pathReset(0,hy);obs=[];treats=[];puddles=[];parts=[];toasts=[];bubbles=[];
-  chaseK=1;stompRun=0;pawPrev=1e9;bones=0;pts=0;lastDp=0;chain=0;mult=1;boss=null;bossVisit=-1;combo=0;comboT=0;plan=null;lastArr=t+1.6;lastType='';pend=null;shake=0;deadT=0;hx=targetX();
+  chaseK=1;stompRun=0;pawPrev=1e9;assistUsed=0;assistOn=false;bones=0;pts=0;lastDp=0;chain=0;mult=1;boss=null;bossVisit=-1;combo=0;comboT=0;plan=null;lastArr=t+1.6;lastType='';pend=null;shake=0;deadT=0;hx=targetX();
   musicT0=t;saidHmph=false;wet=0;shakeOff=0;postman=null;nextPost=2200;zone=LV?LV.zone:0;zoneT=0;flash=0;zoom=0;grace=0;
   fat=0;fatT=0;gas=0;R=11;hy=rest();pathReset(0,hy);
   rs={cats:0,post:0,splash:0,zoom:0,bonk:0,zone:0,farts:0,chonk:0,scared:0,catBark:0,mult:1,bigcat:0,swarm:0,van:0,ate:0,seen:0};
@@ -971,11 +977,31 @@ function box(o,x){
 function paws(S){return{x0:hx-PAW_BACK,x1:hx+PAW_FRONT,y:Math.max(S[1].y+R+LEG-2,S[2].y+R+LEG-2,S[0].y+R)}}
 // The stomp zone: the critter's top band, widened by how far it slides past Obi in STOMP_GRACE seconds
 function stompZone(o,bx,v){const m=(v+Math.max(0,o.vx))*STOMP_GRACE;return[bx[0]-m,bx[1],bx[2]+m,bx[1]+(bx[3]-bx[1])*STOMP_TOP]}
-let pawPrev=1e9;
+let pawPrev=1e9,assistUsed=0,assistOn=false,assistSeen=null;
+// Where would Obi's front edge be, relative to the critter, when his underside reaches its top? Returns the gap (px)
+// from his front edge to the critter's near edge at that moment (>0 means he'd come down short of it).
+function landGap(o,v){
+  const bx=box(o,o.wx-dist),top=bx[1],y0=hy+R;
+  if(vy<=0||y0>=top)return null;
+  const tt=(-vy+Math.sqrt(vy*vy+2*GRAV*(top-y0)))/GRAV,rel=v+Math.max(0,o.vx);
+  return{gap:bx[0]-rel*tt-(hx+PAW_FRONT),t:tt,bx};
+}
+function stompAssist(dt,v){
+  assistOn=false;assistSeen=null;
+  if(grounded||vy<=0||boss){if(grounded)assistUsed=0;return}
+  let best=null;
+  for(const o of obs){if(o.fly||o.gone||o.squash||!DEF[o.type].run)continue;
+    const L=landGap(o,v);if(!L)continue;if(!best||Math.abs(L.gap)<Math.abs(best.gap))best=L}
+  if(!best)return;assistSeen=best;
+  if(best.gap>0&&best.gap<=ASSIST_RANGE&&assistUsed<ASSIST_MAX){
+    const d=Math.min(ASSIST_PULL*60*dt,ASSIST_MAX-assistUsed,best.gap);
+    hx+=d;assistUsed+=d;assistOn=true;
+  }
+}
 function stomp(o){
   o.squash={t:0};o.vx=1e-4;
   vy=JV*.84;grounded=false;airJumps=0;holdT=.2;stompRun++;rs.stomp=(rs.stomp||0)+1;
-  sfx.boing();hitStop=.05;shake=Math.max(shake,4);buzz(18);chainUp();
+  assistUsed=0;sfx.boing();hitStop=.05;shake=Math.max(shake,4);buzz(18);chainUp();
   const x=o.wx-dist,y=G-DEF[o.type].h;
   puff(x,y,'#fff',7,(stompRun>1?`×${stompRun} `:'')+'BONK! +'+addPts(10*stompRun));
   if(Math.random()<.3)bubbles.push({head:true,txt:pick(['boing!','sorry!','wheee','oops']),life:.9});
@@ -1049,12 +1075,14 @@ function update(dt){
   // chonk slowly burns off as Obi runs; a fat Obi is wider and jumps lower
   fatT=Math.max(0,fatT-.022*dt);fat+=(fatT-fat)*Math.min(1,dt*3);R=11+5*fat;rs.chonk=Math.max(rs.chonk,fat);
   if(buf>0&&grounded)jumpNow();
+  stompAssist(dt,v);
   let g=GRAV;if(hold&&vy<0&&holdT<.24){g*=.45;holdT+=dt}
+  if(assistOn)g*=ASSIST_FALL;
   vy+=g*dt;hy+=vy*dt;
   if(hy<70){hy=70;vy=Math.max(vy,0)}// keep his head on screen after a big fart
   if(hy>=rest()){if(!grounded){puff(hx,G,'#c9a26a',4);sq=Math.min(1,vy/1000);if(vy>900&&Math.random()<.25)toot()}hy=rest();vy=0;grounded=true;airJumps=0;stompRun=0}
   pathPush(dist,hy);
-  hx+=(targetX()-hx)*Math.min(1,dt*3);
+  if(!assistOn)hx+=(targetX()-hx)*Math.min(1,dt*3);// the stomp magnet holds his place while it works
 
   if(!LV&&!boss&&zoneT>14&&zoneT<20&&bossVisit!==rs.zone)startBoss();
   if(LV){
@@ -1817,7 +1845,10 @@ function dbgWorld(S){
   for(const o of obs){if(o.fly||o.gone||!DEF[o.type].run)continue;const bx=box(o,o.wx-dist);
     cx.strokeStyle='rgba(255,60,60,.9)';cx.strokeRect(bx[0],bx[1],bx[2]-bx[0],bx[3]-bx[1]);
     if(o.squash)continue;const z=stompZone(o,bx,v);
+    cx.fillStyle='rgba(90,170,255,.25)';cx.fillRect(bx[0]-ASSIST_RANGE,bx[1]-6,ASSIST_RANGE,4);// magnet reach: where his predicted front edge can be
     cx.fillStyle='rgba(80,255,120,.35)';cx.fillRect(z[0],z[1]-2,z[2]-z[0],z[3]-z[1]+2);cx.strokeStyle='#3fe36a';cx.strokeRect(z[0],z[1]-2,z[2]-z[0],z[3]-z[1]+2)}
+  if(assistSeen){const a=assistSeen,fx=a.bx[0]-a.gap;cx.strokeStyle=assistOn?'#5ab4ff':'rgba(90,180,255,.6)';cx.lineWidth=assistOn?3:1.5;
+    cx.beginPath();cx.moveTo(fx,a.bx[1]-12);cx.lineTo(fx,a.bx[1]+2);cx.stroke()}// predicted front edge at touchdown
   const p=paws(S);cx.fillStyle=vy>0&&!grounded?'#ffe14d':'rgba(255,225,77,.45)';cx.fillRect(p.x0,p.y-3,p.x1-p.x0,4);
   cx.restore();
 }
@@ -1836,7 +1867,8 @@ function dbgDraw(){
     `last tap: ${DB.last||'-'}`,
     `jump ${rs_.jump||0}  double ${rs_.double||0}  fart ${rs_.fart||0}  buffer ${rs_.buffer||0}  none ${rs_.none||0}`,
     `body ${n}/${MAXN}  fat ${fat.toFixed(2)}  path points ${pN}`,
-    `stomp: green = top ${Math.round(STOMP_TOP*100)}% + ${Math.round(STOMP_GRACE*1000)}ms  red = body  yellow = Obi's front  (${rs.stomp||0} stomps)`,
+    `stomp top ${Math.round(STOMP_TOP*100)}% +${Math.round(STOMP_GRACE*1000)}ms  stomps ${rs.stomp||0}`,
+    `magnet ${ASSIST_RANGE}px  pulled ${Math.round(assistUsed)}/${ASSIST_MAX}${assistOn?'  ON':''}`,
     `obstacles ${obs.length}  treats ${treats.length}  particles ${parts.length}`,
     `screen ${cssW}×${cssH}  ${cssH>cssW?'portrait':'landscape'}  zoom ${VS.toFixed(2)}`,
     `pixels ${cv.width}×${cv.height}  dpr ${dprUsed}/${+(devicePixelRatio||1).toFixed(2)}`,
