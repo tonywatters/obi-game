@@ -1,6 +1,8 @@
 # Obi: hot-dog economy review
 
-December 2026. A planning document: no game code has been changed. Prices and rules below are as of the build deployed on 13 December 2026.
+December 2026. Prices and rules below are as of the build deployed on 13 December 2026, before the price change.
+
+**Update, 13 December 2026: the proposed price curve (below) is now live in the game.** The other suggestions (more Endless income, skill rewards, a use for hot dogs after the shop, mission-hat changes) have not been made. The measurements in this document were taken at the old prices; income per run is unaffected by prices.
 
 ## How hot dogs work today
 
