@@ -24,7 +24,8 @@ December 2026. Prices and rules below are as of the build deployed on 13 Decembe
 
   At 5 it overshot the 15–18 target, so it was trimmed to 2. An average player now needs about 2 hours of Endless or Daily after Story to buy the whole shop.
 - **Mission hats changed:** the Hot-dog bun now needs 12 missions (was 8), and a new **Graduation cap** unlocks at 16. The ladder is now 1, 3, 5, 12, 16 of 23 missions. Players who had already earned the bun under the old rule keep it.
-- Not yet done: a use for hot dogs after the shop.
+- **Feed the vendor is live:** once every item with a price is bought, the shop shows a "Feed the vendor" panel. Each tap gives him 100 spare hot dogs (`FEED_STEP`). The running total unlocks a **Platinum coat** at 1,000 fed and a **Vendor's cap** at 2,500 fed. Both appear in the shop from the start as goals. The count keeps going after that. At ~19 a minute that's about 2.2 more hours of play for both rewards.
+- All five suggestions below have now been made.
 
 The measurements in the rest of this document were taken before these changes.
 
@@ -53,7 +54,7 @@ The measurements in the rest of this document were taken before these changes.
 | Fart | Fanfare | 300 |
 | **Everything** | | **2,250** |
 
-There is nothing to spend hot dogs on once the shop is bought out.
+There is nothing to spend hot dogs on once the shop is bought out. *(Now changed: see Feed the vendor in the updates at the top.)*
 
 ## How it was measured
 
