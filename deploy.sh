@@ -30,23 +30,24 @@ fi
 
 git push --quiet origin main
 sha="$(git rev-parse HEAD)"
-echo "Pushed. Waiting for GitHub Pages to publish it..."
+want="$(shasum index.html | cut -d' ' -f1)"
+echo "Pushed. Waiting for the live site to show this version..."
 
-# Wait for the Pages build of this commit (needs the gh CLI; skipped if it's missing).
-if command -v gh >/dev/null 2>&1; then
-  for _ in $(seq 1 60); do
-    read -r commit status < <(gh api "repos/$SLUG/pages/builds/latest" --jq '"\(.commit) \(.status)"' 2>/dev/null || echo "- -")
-    if [ "$commit" = "$sha" ] && [ "$status" = "built" ]; then
-      echo "Live: $URL  (if you still see the old version, reload the page)"
-      exit 0
-    fi
-    if [ "$commit" = "$sha" ] && [ "$status" = "errored" ]; then
-      echo "GitHub Pages failed to build. See https://github.com/$SLUG/settings/pages" >&2
-      exit 1
-    fi
-    sleep 3
-  done
-  echo "Still publishing after 3 minutes. Check $URL shortly."
-else
-  echo "Pushed. The site usually updates within a minute: $URL"
-fi
+# Compare the live page with the file we just pushed. The query string skips GitHub's cache.
+# GitHub sometimes doesn't start a Pages build for a push, so after 30s we ask for one.
+asked=0
+for i in $(seq 1 60); do
+  got="$(curl -fsSL "$URL?v=${sha:0:7}-$i" 2>/dev/null | shasum | cut -d' ' -f1 || true)"
+  if [ "$got" = "$want" ]; then
+    echo "Live: $URL  (if your browser still shows the old version, reload the page)"
+    exit 0
+  fi
+  if [ "$i" -eq 10 ] && [ "$asked" -eq 0 ] && command -v gh >/dev/null 2>&1; then
+    gh api -X POST "repos/$SLUG/pages/builds" >/dev/null 2>&1 && echo "Asked GitHub to publish..." || true
+    asked=1
+  fi
+  sleep 3
+done
+echo "Pushed, but the live site isn't showing it after 3 minutes." >&2
+echo "Check https://github.com/$SLUG/actions and $URL" >&2
+exit 1
