@@ -23,7 +23,8 @@ December 2026. Prices and rules below are as of the build deployed on 13 Decembe
   | Distance + stomps + ×5 combo at 2 hot dogs (now) | ~17 | ~19 | ~23.5 |
 
   At 5 it overshot the 15–18 target, so it was trimmed to 2. An average player now needs about 2 hours of Endless or Daily after Story to buy the whole shop.
-- Not yet done: a use for hot dogs after the shop, and the mission-hat changes.
+- **Mission hats changed:** the Hot-dog bun now needs 12 missions (was 8), and a new **Graduation cap** unlocks at 16. The ladder is now 1, 3, 5, 12, 16 of 23 missions. Players who had already earned the bun under the old rule keep it.
+- Not yet done: a use for hot dogs after the shop.
 
 The measurements in the rest of this document were taken before these changes.
 
