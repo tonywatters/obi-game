@@ -248,7 +248,7 @@ const COATS=[
 ];
 const HATS=[
   {id:'none',name:'No hat',cost:0},
-  {id:'party hat',name:'Party hat',stars:1},{id:'sunglasses',name:'Sunglasses',stars:3},{id:'crown',name:'Crown',stars:5},{id:'hot-dog bun',name:'Hot-dog bun',stars:8},
+  {id:'party hat',name:'Party hat',stars:1},{id:'sunglasses',name:'Sunglasses',stars:3},{id:'crown',name:'Crown',stars:5},{id:'hot-dog bun',name:'Hot-dog bun',stars:12},{id:'grad',name:'Graduation cap',stars:16},
   {id:'pirate',name:'Pirate hat',cost:60},{id:'chef',name:'Chef hat',cost:140},{id:'cowboy',name:'Cowboy hat',cost:260},{id:'propeller',name:'Propeller cap',cost:550}
 ];
 const FARTS=[{id:'classic',name:'Classic parp',cost:0},{id:'squeak',name:'Squeaky',cost:50},{id:'tuba',name:'Tuba',cost:180},{id:'trumpet',name:'Fanfare',cost:350}];
@@ -269,8 +269,10 @@ try{
   const old=+localStorage.getItem('obi-outfit')||0;// earlier versions saved a hat index
   if(old&&!localStorage.getItem('obi-eq'))eq.hat=['none','party hat','sunglasses','crown','hot-dog bun'][old]||'none';
   localStorage.removeItem('obi-ghost');// tidy up data from the removed ghost feature
+  // the Hot-dog bun used to unlock at 8 missions (now 12): players who already earned it keep it
+  if(!localStorage.getItem('obi-hats2')){if(done.size>=8)owned.add('hat:hot-dog bun');localStorage.setItem('obi-hats2','1');localStorage.setItem('obi-owned',JSON.stringify([...owned]))}
 }catch(e){}
-const has=(cat,it)=>it.stars?done.size>=it.stars:!it.cost||owned.has(cat+':'+it.id);
+const has=(cat,it)=>it.stars?done.size>=it.stars||owned.has(cat+':'+it.id):!it.cost||owned.has(cat+':'+it.id);
 const item=(cat,id)=>CAT[cat].find(x=>x.id===id)||CAT[cat][0];
 const coat=()=>item('coat',eq.coat);
 function save(){try{
@@ -832,7 +834,7 @@ function checkMissions(){
   const s=Object.assign({n,layers:lvl(),score:score()},rs);
   for(const i of active())if(MISSIONS[i][1](s)){
     done.add(i);toast('★ '+MISSIONS[i][0]);sfx.star();
-    const h=HATS.find(x=>x.stars===done.size);
+    const h=HATS.find(x=>x.stars===done.size&&!owned.has('hat:'+x.id));// skip a hat the player kept from an older unlock rule
     if(h){eq.hat=h.id;setTimeout(()=>toast('New hat: '+h.name+'!'),900)}
     save();
   }
@@ -1807,6 +1809,9 @@ function drawObi(v0,v1){
   if(fitN==='pirate'){poly('#1d1d22',[-3,-15,23,-15,19,-27,10,-31,1,-27]);ell(10,-21,2.6,2.3,'#fff');cx.fillStyle='#c9a227';cx.fillRect(-2,-17,24,2)}
   if(fitN==='chef'){cx.fillStyle='#fff';cx.fillRect(3,-23,14,8);ell(4,-27,6,6,'#fff');ell(10,-31,7,7,'#fff');ell(16,-27,6,6,'#fff');cx.fillStyle='#ddd';cx.fillRect(3,-17,14,2)}
   if(fitN==='cowboy'){ell(10,-17,16,3.4,'#8a5a2a');cx.fillStyle='#a8743e';cx.beginPath();cx.roundRect(3,-29,14,12,4);cx.fill();cx.fillStyle='#5a3410';cx.fillRect(3,-21,14,2.5)}
+  if(fitN==='grad'){cx.fillStyle='#1d1d22';cx.beginPath();cx.roundRect(3,-22,14,7,2);cx.fill();// cap
+    poly('#2a2a33',[-4,-23,10,-29,24,-23,10,-18]);ell(10,-23.5,1.8,1.4,'#ffd21f');// board and button
+    const sw=Math.sin(t*(state==='play'?9:3))*2;cx.strokeStyle='#ffd21f';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(10,-23.5);cx.lineTo(21,-22);cx.lineTo(21+sw,-14);cx.stroke();ell(21+sw,-13,2,3,'#ffd21f')}// swinging tassel
   if(fitN==='propeller'){cx.fillStyle='#2f6bff';cx.beginPath();cx.arc(10,-16,9,Math.PI,0);cx.fill();ell(10,-16,10,2,'#ffcc33');cx.fillStyle='#333';cx.fillRect(9,-28,2,4);
     const sp=Math.abs(Math.cos(t*(state==='play'?25:6)));ell(10,-28,10*sp+1,2,'#ff3b3b');ell(10,-28,3,2,'#ffcc33')}
   cx.restore();
