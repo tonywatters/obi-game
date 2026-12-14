@@ -5,8 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Obi</title>
 <meta name="claude:search" content="Obi is a side-scrolling endless runner starring a red dachshund who sprints from a sunny park to the beach to the city at night. Tap or press space to jump over hydrants, cats, sandcastles, crabs, cones and bins, grab a tennis ball for the zoomies and bonk everything in your way. Every hot dog makes Obi longer and adds a layer to a house beat. Junk food makes Obi chonky and full of gas, and he can double jump, then fart-jump, in mid-air. On phones it fills the screen, with a pause button. Obi squeezes out of the cat flap to chase a hot-dog van: twelve levels across the three places each end when he catches the van, and teach one new trick, with short story scenes at the start and end, with up to three stars each; Endless mode keeps going forever. Clean clears and grabs build a combo up to ×5, each place has a boss (a giant cat, a seagull swarm and the dog-catcher's van) beaten by barking, and hot dogs are banked to buy coats, hats and fart sounds in a shop, missions unlock more hats.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#6fc0f0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Obi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<style>
+/* Fredoka (SIL Open Font License, fonts/OFL.txt), served from the game's own site so it works offline */
+@font-face{font-family:Fredoka;font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/fredoka-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Fredoka;font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/fredoka-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+</style>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#9fd8f7,#0e2132);--ink:light-dark(#3b1d0c,#fbe9d7);--brown:light-dark(#8a3d12,#f0a066);--frame:light-dark(#7a3a14,#5a2a0e);--blue:#2f6bff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -931,7 +942,8 @@ function toggleSound(){muted=!muted;snd.textContent='Sound: '+(muted?'off':'on')
 snd.addEventListener('click',toggleSound);
 if(canBuzz||canTick){$('vib').hidden=false;$('vib').textContent='Vibration: '+(buzzOn?'on':'off')}
 {const fs=$('fs'),st=document.querySelector('.stage');
-  if(coarse&&document.fullscreenEnabled&&st.requestFullscreen){fs.hidden=false;
+  // installed from the home screen the game already fills the screen, so no button
+  if(coarse&&document.fullscreenEnabled&&st.requestFullscreen&&!matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches){fs.hidden=false;
     fs.addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else st.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{fs.hidden=true})});
     document.addEventListener('fullscreenchange',()=>{fs.textContent=document.fullscreenElement?'Exit full screen':'Full screen'});}}
 $('vib').addEventListener('click',()=>{buzzOn=!buzzOn;$('vib').textContent='Vibration: '+(buzzOn?'on':'off');try{localStorage.setItem('obi-buzz',buzzOn?'1':'0')}catch(e){}buzz(30)});
@@ -2032,6 +2044,12 @@ function dbgDraw(){
 }
 requestAnimationFrame(frame);
 }
+// Offline play and safer saves. Runs only on the real website (https or localhost), not inside Claude or a native app.
+try{
+  const web=(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')&&!window.Capacitor&&window.top===window;
+  if(web&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  if(web&&navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
+}catch(e){}
 </script>
 </body>
 </html>
