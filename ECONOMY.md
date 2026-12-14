@@ -169,4 +169,4 @@ These changes should go together with the new prices:
 
 - Players who already own items should keep them. Ownership is saved by item ID, so changing prices won't take anything away.
 - Re-run the economy bot after any change, and check the minutes-per-item column against real playtest logs. The bot isn't in this repo yet; it can be added if you want to re-run it yourself.
-- Playtest logs don't yet record hot dogs banked per run. Adding that to the log would let real data replace these estimates.
+- Playtest logs now record hot dogs banked from every finished run (deaths and wins). The export has a `hotDogs` summary overall and per level: runs, minutes played, total banked, per run, per minute, and a split by source (eaten, distance, stomps, combos, star bonus). Each death also records `hotDogsBanked`. Compare `hotDogs.perMinute` for Endless and Daily with the bot's figures above. Runs played before this change aren't counted.
