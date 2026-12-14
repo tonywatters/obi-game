@@ -224,8 +224,8 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 - [x] Test offline play: install, switch to airplane mode, relaunch. (Headless Chrome, 14 Dec: 13 files cached, reload with network off works. Still to try on a real phone.)
 - [x] Lighthouse PWA check passes: installable, works offline, maskable icon.
 - [x] Write and publish the privacy policy and support pages (`privacy.html`, `support.html`; contact is GitHub issues until there's a game email).
-- [ ] Make the icon master and all the assets in the table above.
-- [ ] Take screenshots: title, a long Obi, a stomp, a boss, the shop, the level map.
+- [x] Make the icon master and all the assets in the table above. (14 Dec: all in `obi-game/store/`, outside this repo. Screenshots are landscape, staged from real gameplay by a headless-Chrome rig; App Store images have no transparency.)
+- [x] Take screenshots: a long Obi, a stomp, all three bosses, ×5 combo in the city, the shop, the level map (8 per size: iPhone 6.9", iPad 13", Play phone, 7" and 10" tablet).
 - [ ] Check the name "Obi" on both stores and the EU trademark database.
 - [ ] Settle the economy and difficulty from playtest logs first (see ECONOMY.md), so store builds don't need early updates.
 
