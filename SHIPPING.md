@@ -1,6 +1,6 @@
 # Shipping Obi to Android and iOS
 
-December 2026. A plan and checklist; no game code has been changed yet. Store rules change often. The dates and numbers below were checked in December 2026, but confirm each one in Play Console and App Store Connect before submitting.
+December 2026. A plan and checklist. **Step 1 (installable, offline web app) was done on 14 December 2026**: own font copy, manifest, offline cache `sw.js`, icons in `icons/` (including `appstore-icon-1024.png` with no transparency), and privacy and support pages, all deployed by `deploy.sh`. Store rules change often. The dates and numbers below were checked in December 2026, but confirm each one in Play Console and App Store Connect before submitting.
 
 ## The short version
 
@@ -217,13 +217,13 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 
 ### Before either store
 - [ ] Decide on a custom domain (recommended) or a `tonywatters.github.io` user site.
-- [ ] Self-host Fredoka (.woff2 plus licence) and remove the Google Fonts links.
-- [ ] Add `manifest.webmanifest`, `sw.js` (versioned cache) and icons. Add the head tags and service-worker registration.
-- [ ] Make `deploy.sh` change the service-worker cache version and copy the extra files.
-- [ ] Call `navigator.storage.persist()`. Consider save export and import.
-- [ ] Test offline play: install, switch to airplane mode, relaunch.
-- [ ] Lighthouse PWA check passes: installable, works offline, maskable icon.
-- [ ] Write and publish the privacy policy and support pages.
+- [x] Self-host Fredoka (.woff2 plus licence) and remove the Google Fonts links.
+- [x] Add `manifest.webmanifest`, `sw.js` (versioned cache) and icons. Add the head tags and service-worker registration.
+- [x] Make `deploy.sh` change the service-worker cache version and copy the extra files.
+- [x] Call `navigator.storage.persist()`. Consider save export and import.
+- [x] Test offline play: install, switch to airplane mode, relaunch. (Headless Chrome, 14 Dec: 13 files cached, reload with network off works. Still to try on a real phone.)
+- [x] Lighthouse PWA check passes: installable, works offline, maskable icon.
+- [x] Write and publish the privacy policy and support pages (`privacy.html`, `support.html`; contact is GitHub issues until there's a game email).
 - [ ] Make the icon master and all the assets in the table above.
 - [ ] Take screenshots: title, a long Obi, a stomp, a boss, the shop, the level map.
 - [ ] Check the name "Obi" on both stores and the EU trademark database.
