@@ -271,3 +271,6 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 - Google Play testing requirement for new personal accounts: [Play Console Help](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
 - App Store screenshot sizes: [App Store Connect Help](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
 - App Store age ratings: [Apple Developer news](https://developer.apple.com/news/?id=ks775ehf), [Upcoming requirements](https://developer.apple.com/support/upcoming-requirements/requirement-20260131a)
+
+
+**14 Dec 2026:** iOS 1.0 (build 1) submitted for App Review as "Obi: Long Dog Run" (Medisnap Limited), free, 9+, 173 countries (China mainland and Vietnam excluded: game licences), automatic release on approval.
