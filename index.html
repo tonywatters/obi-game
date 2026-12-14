@@ -786,12 +786,12 @@ function showOver(){
 }
 function win(){
   dayBtn.hidden=true;shareBtn.hidden=true;
-  ptEnd('win');
   state='win';$('pz').hidden=true;winT=0;hitStop=.06;bk.hidden=true;bowl.eat=1;jingle(.08);buzz(20);
   bubbles.push({follow:bowl,dx:66,y:G-106,txt:pick(['Good boy!','Oh, it\'s you!','Woah there!']),life:1.3});
   wallet+=bones+stompDogs+comboDogs;
   const got=1|(!rs.seen||rs.ate/rs.seen>=.8?2:0)|((rs.mult||1)>=3?4:0),old=lvS[lvI]||0,nw=got&~old,bonus=10*bits(nw);
   lvS[lvI]=old|got;wallet+=bonus;lastWin={got,nw,bonus,first:!(old&1)};save();
+  ptEnd('win',null,bonus);// logged last, so the star bonus is known
 }
 function showWin(){
   cardMode='win';const w=lastWin;miss.hidden=false;setAlt(1,1,0);
@@ -958,21 +958,35 @@ function ptStart(){
   const L=ptLevel(ptRun.k);L.runs++;if(PT.last&&PT.last.k===ptRun.k&&PT.last.kind==='death')L.retries++;// straight back in after dying here
   ptSave();
 }
-function ptEnd(kind,o){
+function ptEnd(kind,o,starDogs){
   const r=ptRun;if(!r)return;ptRun=null;PT.last={k:r.k,kind};
   const L=ptLevel(r.k),time=+(LV?lt:t-r.t0).toFixed(1);
+  let banked=null;
+  if(kind!=='quit'){// hot dogs this run banks, by source (a quit banks nothing)
+    const d=L.dogs||(L.dogs={runs:0,seconds:0,eaten:0,distance:0,stomps:0,combos:0,stars:0}),
+      got={eaten:bones,distance:LV?0:Math.floor(dist/DIST_PER_DOG),stomps:stompDogs,combos:comboDogs,stars:starDogs||0};
+    d.runs++;d.seconds=+(d.seconds+time).toFixed(1);for(const k in got)d[k]+=got[k];
+    banked=got.eaten+got.distance+got.stomps+got.combos+got.stars;
+  }
   if(kind==='death'&&o&&DEF[o.type]&&DEF[o.type].run)r.c.bonkedBy++;
   for(const k in r.c)L.critters[k]+=r.c[k];
   if(kind==='death'){
     const cause=o&&o.type||'unknown';L.deaths++;L.causes[cause]=(L.causes[cause]||0)+1;
     L.deathLog.push({cause,seconds:time,percentOfLevel:LV?Math.min(99,Math.floor(lt/LV.sec*100)):null,place:ZONES[zone].name,
-      distance:Math.round(dist),score:score(),bodyLength:n,bossFight:!!boss,attempt:L.runs,at:new Date().toISOString()});
+      distance:Math.round(dist),score:score(),hotDogsBanked:banked,bodyLength:n,bossFight:!!boss,attempt:L.runs,at:new Date().toISOString()});
     if(L.deathLog.length>150)L.deathLog.shift();
   }else if(kind==='win'){
     L.wins++;L.finishTimes.push(time);if(L.finishTimes.length>150)L.finishTimes.shift();
     if(L.retriesBeforeFirstWin===null)L.retriesBeforeFirstWin=L.runs-1;
   }else L.quits++;
   ptSave();
+}
+// hot dogs banked from finished runs (deaths and wins), by source, with per-run and per-minute rates
+function ptDogs(d){
+  if(!d||!d.runs)return null;
+  const banked=d.eaten+d.distance+d.stomps+d.combos+d.stars,min=d.seconds/60;
+  return {runs:d.runs,minutesPlayed:+min.toFixed(1),banked,perRun:+(banked/d.runs).toFixed(1),perMinute:min?+(banked/min).toFixed(1):null,
+    from:{eaten:d.eaten,distance:d.distance,stomps:d.stomps,combos:d.combos,starBonus:d.stars}};
 }
 function ptExport(){
   const lv={},keys=Object.keys(PT.levels).sort((a,b)=>(parseInt(a.slice(6))||99)-(parseInt(b.slice(6))||99));
@@ -981,10 +995,13 @@ function ptExport(){
       finishSeconds:ft.length?{best:Math.min(...ft),average:+(ft.reduce((a,b)=>a+b,0)/ft.length).toFixed(1),all:ft}:null,
       deathCauses:L.causes,
       stomps:{crittersMet:met,stomped:c.stomped,jumpedOver:c.jumpedOver,bonkedBy:c.bonkedBy,successRate:met?+(c.stomped/met).toFixed(3):null,stompsHelpedByMagnet:c.magnetHelped},
-      deaths_detail:L.deathLog,firstPlayed:L.firstPlayed}}
+      hotDogs:ptDogs(L.dogs),deaths_detail:L.deathLog,firstPlayed:L.firstPlayed}}
+  const all={runs:0,seconds:0,eaten:0,distance:0,stomps:0,combos:0,stars:0};
+  for(const k of keys){const d=PT.levels[k].dogs;if(d)for(const f in all)all[f]+=d[f]}
   return JSON.stringify({game:'Obi',format:1,exported:new Date().toISOString(),loggingSince:PT.started,
     device:{screen:`${cssW}x${cssH}`,pixelRatio:+(devicePixelRatio||1).toFixed(2),touch:matchMedia('(pointer:coarse)').matches,browser:navigator.userAgent},
-    tuning:{STOMP_TOP,STOMP_GRACE,ASSIST_RANGE,ASSIST_PULL,ASSIST_MAX,ASSIST_FALL},levels:lv},null,1);
+    tuning:{STOMP_TOP,STOMP_GRACE,ASSIST_RANGE,ASSIST_PULL,ASSIST_MAX,ASSIST_FALL,DIST_PER_DOG,STOMP_DOGS,COMBO_DOGS},
+    hotDogs:ptDogs(all),wallet,fedToVendor:fed,levels:lv},null,1);
 }
 function ptRender(){
   $('ptBtn').textContent='Playtest log: '+(ptOn?'on':'off');
