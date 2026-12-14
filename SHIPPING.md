@@ -230,7 +230,7 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 - [ ] Settle the economy and difficulty from playtest logs first (see ECONOMY.md), so store builds don't need early updates.
 
 ### Google Play (TWA)
-- [ ] Create the Play developer account ($25) and complete identity verification.
+- [x] Create the Play developer account ($25) and complete identity verification.
 - [ ] `bubblewrap init` with package `ie.obi.game` (final: it can never change), and `bubblewrap build`.
 - [ ] Back up the upload key and its password.
 - [ ] Check `targetSdkVersion` meets Play's current requirement (API 36 as of December 2026).
@@ -246,13 +246,13 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 - [ ] Apply for production access, then a staged rollout.
 
 ### Apple App Store (Capacitor)
-- [ ] Join the Apple Developer Program ($99 a year).
-- [ ] Create the Capacitor project (`ie.obi.game`, web folder `www/`) and add the iOS platform.
-- [ ] Add the Haptics, Splash Screen and Status Bar plugins. Wire haptics into the game's vibration calls.
-- [ ] Hide the Full screen button inside the app. Check audio starts on first tap.
-- [ ] Xcode: team, bundle ID, version and build number, all orientations, requires full screen.
-- [ ] `PrivacyInfo.xcprivacy`: no tracking, no data collected. Check the generated privacy report.
-- [ ] `ITSAppUsesNonExemptEncryption = NO`.
+- [x] Join the Apple Developer Program ($99 a year).
+- [x] Create the Capacitor project (`ie.obi.game`, web folder `www/`) and add the iOS platform. (14 Dec: `obi-game/app`, Capacitor 9 with Swift Package Manager, no CocoaPods. See `app/README.md`.)
+- [x] Add the Haptics and Splash Screen plugins and wire haptics into the game's vibration calls. The status bar is hidden by Info.plist instead of the Status Bar plugin.
+- [x] Hide the Full screen button inside the app. (Audio on first tap still to check on a real iPhone.)
+- [ ] Xcode: team (needs your account). Done: bundle ID, version 1.0 build 1, all orientations. Deliberately *not* "requires full screen": the game resizes to any window, and Apple is phasing that key out.
+- [x] `PrivacyInfo.xcprivacy`: no tracking, no data collected. (Check the generated privacy report when archiving.)
+- [x] `ITSAppUsesNonExemptEncryption = NO`.
 - [ ] Test on a real iPhone (and iPad): notch and home bar, audio, haptics, rotating mid-run, saves surviving a relaunch.
 - [ ] TestFlight, internal testers first.
 - [ ] App Store Connect: App Privacy "Data Not Collected", updated age-rating questionnaire, category Games → Arcade.
