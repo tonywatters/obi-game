@@ -1717,9 +1717,15 @@ function drawObs(o){
   case'cooler':
     cx.fillStyle='#3a7bd5';cx.fillRect(x-14,G-22,28,22);cx.fillStyle='#fff';cx.fillRect(x-15,G-27,30,6);
     cx.fillStyle='#2a5aa5';cx.fillRect(x-6,G-30,12,3);break;
-  case'deckchair':
-    cx.strokeStyle='#8a5a2a';cx.lineWidth=3;cx.beginPath();cx.moveTo(x-26,G);cx.lineTo(x+16,G-26);cx.moveTo(x-6,G-12);cx.lineTo(x+22,G);cx.stroke();
-    for(let i=0;i<5;i++){const a=i/5,b=(i+1)/5;poly(i%2?'#fff':'#e0453a',[x-24+40*a,G-3-22*a,x-24+40*b,G-3-22*b,x-18+40*b,G+2-22*b-4,x-18+40*a,G+2-22*a-4])}
+  case'deckchair':// drawn to fill its whole hitbox (x±28, 26 high): tall back facing Obi, armrest along the top, so no invisible corners
+    for(let i=0;i<5;i++){const a=i/5,b=(i+1)/5;// striped canvas sling, from the top of the back down to the front of the seat
+      poly(i%2?'#fff':'#e0453a',[x-22+44*a,G-24+14*a,x-22+44*b,G-24+14*b,x-22+44*b,G-17+14*b,x-22+44*a,G-17+14*a])}
+    cx.strokeStyle='#8a5a2a';cx.lineCap='round';cx.lineWidth=3.5;cx.beginPath();
+    cx.moveTo(x-27,G);cx.lineTo(x-23,G-26);// back
+    cx.moveTo(x-25,G-25);cx.lineTo(x+27,G-25);// armrest
+    cx.moveTo(x+26,G-25);cx.lineTo(x+26,G);// front leg
+    cx.moveTo(x-8,G);cx.lineTo(x+6,G-12);// middle leg
+    cx.stroke();cx.lineCap='butt';
     break;
   case'crab':{
     const up=!o.vx,sc=o.vx?Math.sin(t*25)*2:0;
