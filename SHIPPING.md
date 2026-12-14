@@ -255,8 +255,8 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 - [x] `ITSAppUsesNonExemptEncryption = NO`.
 - [ ] Test on a real iPhone (and iPad): notch and home bar, audio, haptics, rotating mid-run, saves surviving a relaunch.
 - [ ] TestFlight, internal testers first.
-- [ ] App Store Connect: App Privacy "Data Not Collected", updated age-rating questionnaire, category Games → Arcade.
-- [ ] 6.9-inch iPhone screenshots (and 13-inch iPad, or make it iPhone-only), 1024 icon, subtitle, keywords, support and privacy URLs.
+- [x] App Store Connect: App Privacy "Data Not Collected", age-rating questionnaire (9+), category Games → Casual / Family. (14 Dec; see `store/app-store/listing.md`.)
+- [x] iPhone screenshots (Apple's main slot is now 6.3-inch, 2622×1206) and 13-inch iPad, subtitle, keywords, support and privacy URLs.
 - [ ] Review notes: offline game, no login.
 - [ ] Submit for review.
 
