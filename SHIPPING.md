@@ -274,3 +274,5 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 
 
 **14 Dec 2026:** iOS 1.0 (build 1) submitted for App Review as "Obi: Long Dog Run" (Medisnap Limited), free, 9+, 173 countries (China mainland and Vietnam excluded: game licences), automatic release on approval.
+
+**14 Dec 2026:** Android app built (Capacitor, `ie.obi.game` 1.0 code 1), tested in an emulator, signed bundle ready at `app/build/obi-1.0-1.aab`. Upload key in `app/android-keys/` (back it up). Next: create the app in Play Console under the existing Medisnap developer account, enrol in Play App Signing, upload to internal testing.
