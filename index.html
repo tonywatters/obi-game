@@ -29,8 +29,8 @@ h1{font-size:52px;line-height:1.05;margin:0;color:var(--brown);font-weight:700}
 header p{margin:0;font-size:17px}
 .stage{position:relative;aspect-ratio:16/9;max-height:76vh;width:100%;border:8px solid var(--frame);border-radius:22px;overflow:hidden;background:#7ec8f2;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 @media(max-width:600px){.stage{aspect-ratio:3/4}h1{font-size:40px}}
-/* phones: the game is the whole page, no frame, no header */
-@media(pointer:coarse) and (max-width:900px),(pointer:coarse) and (max-height:560px),(max-width:520px){
+/* phones, tablets and the installed app: the game is the whole page, no frame, no header */
+@media(pointer:coarse),(display-mode:fullscreen),(display-mode:standalone),(max-width:520px){
   html,body{height:100%;overscroll-behavior:none;overflow:hidden}
   main{height:100vh;height:100dvh;max-width:none;padding:0;display:flex;flex-direction:column}
   header,.bar{display:none!important}
@@ -140,7 +140,7 @@ button:focus-visible{outline:3px solid #ffcc33;outline-offset:3px}
 const $=id=>document.getElementById(id);
 let dayBtn=$('dayBtn'),shareBtn=$('shareBtn'),cv=$('cv'),cx=cv.getContext('2d'),ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),ovS=$('ovS'),miss=$('miss'),go=$('go'),snd=$('snd'),bk=$('bk'),shopBtn=$('shopBtn'),near=$('near'),prog=$('prog'),items=$('items'),starsEl=$('stars'),lvls=$('lvls');
 let R=11;
-const LEG=10,SP=13,GRAV=2300,JV=-800,MAXN=60,MINH=400,AIR=.85,EIGHTH=60/124/2,ZONE_T=35;
+const LEG=10,SP=13,GRAV=2300,JV=-800,MAXN=60,MINH=400,MAXH=560,AIR=.85,EIGHTH=60/124/2,ZONE_T=35;
 // Stomp tuning (squirrel, crab, rat). A stomp is Obi falling with his front paws coming down onto the top of the critter.
 const STOMP_TOP=.4,     // how much of the critter's height, from the top, counts as "on top" (0.4 = top 40%)
       STOMP_GRACE=.08,  // forgiveness in seconds: paws landing this much too early or too late still count
@@ -381,7 +381,8 @@ function size(){
   const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,q>=2?1.5:2);
   const old=pOn?rest():null;
   // portrait phones: zoom out so there is enough road ahead; short landscape phones: zoom out so a double jump stays on screen
-  const vs=r.width<520&&r.height>r.width?r.width/520:r.height>0&&r.height<MINH?r.height/MINH:1;
+  // big screens (tablets, large windows): zoom in so Obi isn't tiny under acres of sky, keeping at least 800 units of road in view
+  const vs=r.width<520&&r.height>r.width?r.width/520:r.height>0&&r.height<MINH?r.height/MINH:r.height>MAXH?Math.max(1,Math.min(r.height/MAXH,r.width/800)):1;
   VS=vs;cssW=Math.round(r.width);cssH=Math.round(r.height);dprUsed=d;
   W=r.width/vs;H=r.height/vs;G=H*.8;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cx.setTransform(d*vs,0,0,d*vs,0,0);
   {const c_=getComputedStyle($('sa')),f=v=>(parseFloat(v)||0)/vs;SA={t:f(c_.paddingTop),r:f(c_.paddingRight),b:f(c_.paddingBottom),l:f(c_.paddingLeft)}}
