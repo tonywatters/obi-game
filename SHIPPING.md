@@ -87,7 +87,7 @@ Without this, the Android app still runs, but it shows a Chrome address bar at t
 - PWABuilder (pwabuilder.com) does the same job from a web page, if you'd rather not use the command line.
 
 **Choices to make:**
-- **Package name:** `ie.obi.game`. It can never be changed after the first upload.
+- **Package name:** `ie.obi.game` (confirmed 14 Dec 2026, also the iOS bundle ID). It can never be changed after the first upload.
   - It's conventional to use a reversed domain you control. If you buy `obigame.ie`, the matching name would be `ie.obigame.app`.
   - `ie.obi.game` is allowed either way, as long as nobody else on Play has it.
 - **App name** "Obi", launcher icon (from the maskable icon), and the splash background colour.
