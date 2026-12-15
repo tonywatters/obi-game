@@ -290,3 +290,8 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 - From Tony's level 1-12 playtest (Galaxy A25): dog-catcher van was off screen in portrait (drawn behind an off-screen tail); now always peeks in from the left and creeps toward Obi, with roof lights and a headlight.
 - Night levels: pool of street light under each road obstacle, stronger rim light, yellow "!" edge arrows for anything under 0.9 s away (also during and after zoomies), fainter zoomies speed lines drawn behind obstacles.
 - Fart jumps shrink Obi by FART_SHRINK=2 sausages (min 7); free toots don't.
+
+## Android 1.0.4 (versionCode 5) — 15 Dec 2026
+Internal testing, published 15 Dec 17:50. Bundle: `app/build/obi-1.0.4-5.aab`.
+- Dog-catcher boss: siren scatters rats and birds on screen when the van arrives; no new obstacles for 1.5 s; van closes at 32/s (was 40); flashing "BARK! He's close!" panel, Escape progress bar, Woof button pulses when the van is near.
+- Night walk (level 9): start speed 340 (was 360), ramp 7 (was 8), max 580 (was 600).
