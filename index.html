@@ -1312,12 +1312,13 @@ function update(dt){
     }else{p.x+=150*dt;p.hy+=p.hv*dt;p.hv+=700*dt;if(p.x>W+90){postman=null;nextPost=dist+9000+rr()*6000}}
   }
 
-  const S=segs(SB.u),hc={x:hx+18,y:hy-8};
+  const S=segs(SB.u),hc={x:hx+18,y:hy-8},pwY=paws(S).y;
   for(const b of treats){
     const x=b.wx-dist,y=G-b.h;
     const rr=b.kind==='mail'?34:26;
-    // the trail's arc: any jump through it collects, however high or chonky Obi is
-    if((x-hc.x)**2+(y-hc.y)**2<rr*rr||b.arc&&!grounded&&Math.abs(x-hc.x)<30&&Math.abs(y-hc.y)<95){
+    // in the air, Obi eats any hot dog his front end sweeps past, from just above his head down to his paws,
+    // so a jump that sails over a floating hot dog still gets it; the trail's arc is caught by any jump through it
+    if((x-hc.x)**2+(y-hc.y)**2<rr*rr||b.kind==='bone'&&!grounded&&Math.abs(x-hc.x)<30&&(y>hc.y-30&&y<pwY+30||b.arc&&Math.abs(y-hc.y)<95)){
       b.got=true;
       if(b.kind==='mail'){sfx.mail();puff(x,y,'#fff',4,'+'+addPts(2));chainUp();
         if(b.set&&++b.set.got===3){toast('Special delivery! +25');addPts(25);rs.allMail=(rs.allMail||0)+1;setTimeout(()=>{sfx.mail();setTimeout(()=>sfx.mail(),90)},120)}
