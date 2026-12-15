@@ -146,6 +146,7 @@ const STOMP_TOP=.4,     // how much of the critter's height, from the top, count
       STOMP_GRACE=.08,  // forgiveness in seconds: paws landing this much too early or too late still count
       PAW_BACK=21,      // Obi's front end (paws and chest) spans from this far behind the head point (hx)...
       PAW_FRONT=10,     // ...to this far in front of it
+      POUNCE=95,        // paws this close above a critter, anywhere in a jump: Obi dives onto it (see the stomp check)
 // Stomp assist ("magnet"): while falling, if a critter is a little ahead of where Obi's front would come down,
 // ease him toward it and soften the fall. Kept small so it feels natural rather than steered.
       ASSIST_RANGE=40,  // how far ahead of his predicted landing (px) a critter can be and still pull him
@@ -1063,7 +1064,7 @@ function hotTrail(v){
   for(const o of obs)if(!o.gone&&!o.fly)x0=Math.max(x0,o.wx+(DEF[o.type].hw||12)+.5*v);
   for(let i=0;i<5;i++){treats.push({wx:x0+i*38,h:32,kind:'bone'});rs.seen++}
   const c=x0+5*38+.55*v+MAIL_OFF*v;
-  for(let i=-2;i<=2;i++){const dx=i*.14*v,f=Math.max(0,1-(dx/(.36*v))**2);treats.push({wx:c+dx,h:Math.min(165,29+120*f),kind:'bone'});rs.seen++}
+  for(let i=-2;i<=2;i++){const dx=i*.14*v,f=Math.max(0,1-(dx/(.36*v))**2);treats.push({wx:c+dx,h:Math.min(165,29+120*f),kind:'bone',arc:1});rs.seen++}
   const end=c+.36*v+60;
   lastArr=Math.max(lastArr,t+(end-dist-hx)/v);plan=null;pend=null;
   toast(pick(['The van hit a bump! Hot dogs!','Hot dogs fell off the van!','Hot-dog trail!']));
@@ -1097,7 +1098,7 @@ function planNext(v){
   let type=pickR(pool);
   if(DEF[type].fly&&DEF[lastType]&&DEF[lastType].fly&&rr()<.7)type=calm;
   if(type==='cat'&&lastType==='cat')type=LV?calm:z.basic[1];
-  const vx=DEF[type].fly?110+rr()*60:DEF[type].run?120+rr()*60:0;
+  const vx=DEF[type].fly?110+rr()*60:DEF[type].run?(type==='crab'?70+rr()*40:120+rr()*60):0;// crabs scuttle, the rest charge
   let gap=AIR+.25+rr()*.75+Math.max(0,.35-D/20000);
   if(DEF[lastType]&&DEF[lastType].hw>25)gap+=.12;
   if(DEF[lastType]&&DEF[lastType].run)gap+=.25;
@@ -1313,7 +1314,8 @@ function update(dt){
   for(const b of treats){
     const x=b.wx-dist,y=G-b.h;
     const rr=b.kind==='mail'?34:26;
-    if((x-hc.x)**2+(y-hc.y)**2<rr*rr){
+    // the trail's arc: any jump through it collects, however high or chonky Obi is
+    if((x-hc.x)**2+(y-hc.y)**2<rr*rr||b.arc&&!grounded&&Math.abs(x-hc.x)<30&&Math.abs(y-hc.y)<95){
       b.got=true;
       if(b.kind==='mail'){sfx.mail();puff(x,y,'#fff',4,'+'+addPts(2));chainUp();
         if(b.set&&++b.set.got===3){toast('Special delivery! +25');addPts(25);rs.allMail=(rs.allMail||0)+1;setTimeout(()=>{sfx.mail();setTimeout(()=>sfx.mail(),90)},120)}
@@ -1354,6 +1356,9 @@ function update(dt){
     // through the critter's top band. Rising or running along the ground never counts.
     if(stompable(o)&&pw.y>pp+.5){const z=stompZone(o,bx,v);
       if(pw.x1>z[0]&&pw.x0<z[2]&&pp<=z[3]&&pw.y>=z[1]){stomp(o);continue}}
+    // pounce: when a jump carries Obi's paws over a critter, even on the way up, he dives onto it and the
+    // stomp above catches him on the way down. So jumping when it's close (the natural moment) bounces off it.
+    if(stompable(o)&&!grounded&&pw.y<=bx[1]&&bx[1]-pw.y<POUNCE&&pw.x1>bx[0]&&pw.x0<bx[2]){vy=Math.max(vy,1100);hold=false;continue}
     let hit=hits(hc.x,hc.y,9,bx);
     if(!hit)hit=bodyHits(S,bx);
     if(!hit)continue;
