@@ -336,7 +336,7 @@ function buzz(p){
 let VS=1,SA={t:0,r:0,b:0,l:0},q=0,cssW=0,cssH=0,dprUsed=1,dbg=false,holdId=null;try{dbg=localStorage.getItem('obi-debug')==='1'}catch(e){}
 const DB={fr:[],lat:[],pend:0,last:'',res:{},taps:[],marks:[]};
 let W=800,H=450,G=360,state='title',t=0,dist=0,speed=280,hy=0,vy=0,grounded=true,hold=false,holdT=0,buf=0;
-let n=7,growK=0,obs=[],treats=[],puddles=[],parts=[],toasts=[],bubbles=[],bones=0,stompDogs=0,comboDogs=0,pts=0,lastDp=0,chain=0,mult=1,combo=0,comboT=0,boss=null,bossVisit=-1;
+let n=7,growK=0,chompT=9,obs=[],treats=[],puddles=[],parts=[],toasts=[],bubbles=[],bones=0,stompDogs=0,comboDogs=0,pts=0,lastDp=0,chain=0,mult=1,combo=0,comboT=0,boss=null,bossVisit=-1;
 let plan=null,lastArr=0,lastType='',pend=null,shake=0,deadT=0,hx=200,killType='cat',musicT0=0,saidHmph=false;
 let wet=0,shakeOff=0,postman=null,nextPost=0,zone=0,zoneT=0,flash=0,zoom=0,grace=0,vNow=280,rs={};
 let fat=0,fatT=0,gas=0,airJumps=0,barkCD=0,rings=[];
@@ -398,7 +398,7 @@ function size(){
   if(old!==null){const s=rest()-old;hy+=s;pathShift(s)}
 }
 function reset(){
-  speed=LV?LV.s0:280;dist=0;hy=rest();vy=0;grounded=true;n=7;growK=0;pathReset(0,hy);obs=[];treats=[];puddles=[];parts=[];toasts=[];bubbles=[];
+  speed=LV?LV.s0:280;dist=0;hy=rest();vy=0;grounded=true;n=7;growK=0;chompT=9;pathReset(0,hy);obs=[];treats=[];puddles=[];parts=[];toasts=[];bubbles=[];
   chaseK=1;stompRun=0;pawPrev=1e9;assistUsed=0;assistOn=false;bones=0;stompDogs=0;comboDogs=0;pts=0;lastDp=0;chain=0;mult=1;boss=null;bossVisit=-1;combo=0;comboT=0;plan=null;lastArr=t+(LV?3.2:1.6);// levels: first obstacle shows up only once the intro text has gone
   lastType='';pend=null;shake=0;deadT=0;hx=targetX();
   musicT0=t;saidHmph=false;wet=0;shakeOff=0;postman=null;nextPost=2200;zone=LV?LV.zone:0;zoneT=0;flash=0;zoom=0;grace=0;
@@ -1186,7 +1186,7 @@ function update(dt){
   slow+=((hint&&hint.slow&&state==='play'?.4:1)-slow)*Math.min(1,dt*8);dt*=slow;
   t+=dt;
   for(const f of flyers)f.k+=dt*2.4;if(flyers.some(f=>f.k>=1))dogPop=1;flyers=flyers.filter(f=>f.k<1);
-  scorePop=Math.max(0,scorePop-dt*4);dogPop=Math.max(0,dogPop-dt*4);sq*=Math.exp(-11*dt);
+  chompT+=dt;scorePop=Math.max(0,scorePop-dt*4);dogPop=Math.max(0,dogPop-dt*4);sq*=Math.exp(-11*dt);
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.gas){p.vy*=1-dt*2;p.vy-=20*dt}else if(!p.txt)p.vy+=500*dt;p.life-=dt}
   parts=parts.filter(p=>p.life>0);
   for(const a of toasts)a.life-=dt;toasts=toasts.filter(a=>a.life>0).slice(-2);
@@ -1331,7 +1331,7 @@ function update(dt){
         if(fatT>=.8&&fat<.8)bubbles.push({head:true,txt:pick(['*urp*','worth it','more?']),life:1});
         continue;
       }
-      const before=lvl();bones++;rs.ate++;dogRun++;growK+=GROW;if(growK>=1){growK--;n=Math.min(n+1,MAXN)}combo=comboT>0?combo+1:0;comboT=2.5;sfx.bone();buzz(6);if(Math.random()<.07)setTimeout(()=>state==='play'&&toot(),450);flyers.push({x,y,k:0});chainUp();puff(x,y,'#f0b860',6,'+'+addPts(5));
+      const before=lvl();bones++;rs.ate++;dogRun++;chompT=0;for(let i=0;i<3;i++)parts.push({x:hx+34,y:hy+2,vx:(Math.random()-.3)*90,vy:-40-Math.random()*70,life:.45,col:pick(['#f0b860','#c9772e','#e0303a'])});growK+=GROW;if(growK>=1){growK--;n=Math.min(n+1,MAXN)}combo=comboT>0?combo+1:0;comboT=2.5;sfx.bone();buzz(6);if(Math.random()<.07)setTimeout(()=>state==='play'&&toot(),450);flyers.push({x,y,k:0});chainUp();puff(x,y,'#f0b860',6,'+'+addPts(5));
       if(Math.random()<.12&&!bubbles.some(q=>q.head))bubbles.push({head:true,txt:pick(['nom','no regrets','is this... family?','sausage on sausage']),life:1});
       if(lvl()>before)toast('♪ '+LAYERS[lvl()-1][1]+' unlocked');
     }
@@ -1833,6 +1833,14 @@ function bodyIdx(S,x0,x1,minI,out){
   return out;
 }
 function pathI(S,I,dy){if(I.length<2)return;cx.beginPath();cx.moveTo(S[I[0]].x,S[I[0]].y+dy);for(let k=1;k<I.length;k++)cx.lineTo(S[I[k]].x,S[I[k]].y+dy);cx.stroke()}
+// how wide Obi's mouth is open (0-1): it opens as the nearest hot dog comes within reach of his snout
+function mouthOpen(hd){
+  if(chompT<.12)return 0;// just snapped shut
+  const mx=hd.x+34,my=hd.y-1;let best=0;
+  for(const b of treats){if(b.got||b.kind!=='bone')continue;const dx=b.wx-dist-mx,dy=G-b.h-my;
+    if(dx>-6&&dx<70&&Math.abs(dy)<55)best=Math.max(best,1-Math.max(0,dx)/70)}
+  return best;
+}
 function drawObi(v0,v1){
   const S=obiPts(),hd=S[0],tl=S[S.length-1],ph=dist*.06,dead=state==='over',flip=dead&&deadT>.12,RS=rest(),fitN=eq.hat,C=coat();
   // v0..v1: the x range on show (the whole screen, or the bum cam's window). M covers the widest stroke.
@@ -1865,13 +1873,18 @@ function drawObi(v0,v1){
   cx.strokeStyle='#2f6bff';cx.lineWidth=6;cx.lineCap='butt';cx.beginPath();cx.moveTo(hd.x+3,hd.y-11);cx.lineTo(hd.x+3,hd.y+11);cx.stroke();cx.lineCap='round';
   ell(hd.x+4,hd.y+(flip?-13:13),3.5,3.5,'#ffcc33');
   cx.save();cx.translate(hd.x+4,hd.y+(flip?-5:-3));
-  if(flip)cx.scale(1,-1);else{cx.rotate(Math.max(-.35,Math.min(.35,vy/2200)));cx.scale(1+.2*sq,1-.2*sq)}
+  if(flip)cx.scale(1,-1);else{cx.rotate(Math.max(-.35,Math.min(.35,vy/2200)));cx.scale(1+.2*sq,1-.2*sq);if(chompT<.18)cx.rotate(.2*Math.sin(chompT/.18*Math.PI))}// nods into each bite
   ell(10,-7,13,11,fur);ell(24,-3,12,7.5,fur);
   if(C.id==='bt'){ell(26,0,10,4.5,C.belly);ell(14,-16,2.6,1.6,C.belly)}
+  if(!dead&&chompT<.45){const k=Math.sin(chompT/.45*Math.PI);ell(19,1,4+3*k,3+2.6*k,shade(fur,.07))}// cheeks puff out while he chews
   ell(36,-5,4,3.5,'#1d120c');
-  cx.strokeStyle='#5a250b';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(33,2);cx.lineTo(24,3);cx.stroke();
-  if(dead)ell(28,8,3,6,'#f2728a');else if(grounded&&state!=='title')ell(27,6,3,zoom>0||state==='win'?6:4,'#f2728a');
+  const op=dead||state!=='play'?0:mouthOpen(hd);// opens wide as a hot dog comes in, snaps shut on the bite
+  if(op>.05){ell(28,3+2*op,8,1+3.5*op,'#5a1e10');ell(29,4+3*op,3,1.4*op,'#f2728a');
+    cx.save();cx.translate(17,2);cx.rotate(.42*op);ell(10,2,11,3.6,fur);cx.restore()}// lower jaw swings down
+  else{cx.strokeStyle='#5a250b';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(33,2);cx.lineTo(24,3);cx.stroke();
+    if(dead)ell(28,8,3,6,'#f2728a');else if(grounded&&state!=='title'&&chompT>.45)ell(27,6,3,zoom>0||state==='win'?6:4,'#f2728a')}
   if(dead){cx.strokeStyle='#1d120c';cx.lineWidth=2;cx.beginPath();cx.moveTo(12,-14);cx.lineTo(18,-8);cx.moveTo(18,-14);cx.lineTo(12,-8);cx.stroke()}
+  else if(chompT<.5&&combo>=2){cx.strokeStyle='#1d120c';cx.lineWidth=2;cx.beginPath();cx.arc(15,-10,3.2,Math.PI*1.1,Math.PI*1.9);cx.stroke()}// happy squint on a hot-dog streak
   else{ell(15,-11,zoom>0?4:3,zoom>0?4:3,'#1d120c');ell(16,-12,1,1,'#fff')}
   const flap=flip?-.2:zoom>0?1.75:grounded?.3+Math.sin(ph*2)*.12:.5+Math.max(0,Math.min(1.8,vy/450));
   cx.save();cx.translate(5,-9);cx.rotate(flap);ell(0,9,6,12,C.ear);cx.restore();
