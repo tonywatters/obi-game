@@ -285,3 +285,8 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 - Jumps now collect any floating hot dog Obi's front end sweeps past (bot: floating tap catch 21 -> 34 of 41 timings).
 - Chomp animation: mouth opens for an incoming hot dog, snaps shut with a nod, cheek puff, crumbs, happy squint on streaks.
 - Declan (medisnapireland@gmail.com) added to the "Obi testers" list and emailed install + playtest-log instructions.
+
+## 2026-12-15: Android 1.0.3 (code 4) on internal test
+- From Tony's level 1-12 playtest (Galaxy A25): dog-catcher van was off screen in portrait (drawn behind an off-screen tail); now always peeks in from the left and creeps toward Obi, with roof lights and a headlight.
+- Night levels: pool of street light under each road obstacle, stronger rim light, yellow "!" edge arrows for anything under 0.9 s away (also during and after zoomies), fainter zoomies speed lines drawn behind obstacles.
+- Fart jumps shrink Obi by FART_SHRINK=2 sausages (min 7); free toots don't.
