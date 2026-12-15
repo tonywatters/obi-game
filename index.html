@@ -140,6 +140,8 @@ button:focus-visible{outline:3px solid #ffcc33;outline-offset:3px}
 const $=id=>document.getElementById(id);
 let dayBtn=$('dayBtn'),shareBtn=$('shareBtn'),cv=$('cv'),cx=cv.getContext('2d'),ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),ovS=$('ovS'),miss=$('miss'),go=$('go'),snd=$('snd'),bk=$('bk'),shopBtn=$('shopBtn'),near=$('near'),prog=$('prog'),items=$('items'),starsEl=$('stars'),lvls=$('lvls');
 let R=11;
+// Obi grows by GROW segments per hot dog (0.5 = one sausage longer for every two eaten), so he stretches out over a whole level
+const GROW=.5;
 const LEG=10,SP=13,GRAV=2300,JV=-800,MAXN=60,MINH=400,MAXH=560,AIR=.85,EIGHTH=60/124/2,ZONE_T=35;
 // Stomp tuning (squirrel, crab, rat). A stomp is Obi falling with his front paws coming down onto the top of the critter.
 const STOMP_TOP=.4,     // how much of the critter's height, from the top, counts as "on top" (0.4 = top 40%)
@@ -236,7 +238,7 @@ const MISSIONS=[
   ['Reach the city',s=>s.zone>=2],
   ['Bonk 5 things with the zoomies in one run',s=>s.bonk>=5],
   ['Score 400',s=>s.score>=400],
-  ['Grow to 45 sausages long',s=>s.n>=45],
+  ['Grow to 35 sausages long',s=>s.n>=35],
   ['Make it back to the park',s=>s.zone>=3],
   ['Score 800',s=>s.score>=800],
   ['Do a fart jump',s=>s.farts>=1],
@@ -334,7 +336,7 @@ function buzz(p){
 let VS=1,SA={t:0,r:0,b:0,l:0},q=0,cssW=0,cssH=0,dprUsed=1,dbg=false,holdId=null;try{dbg=localStorage.getItem('obi-debug')==='1'}catch(e){}
 const DB={fr:[],lat:[],pend:0,last:'',res:{},taps:[],marks:[]};
 let W=800,H=450,G=360,state='title',t=0,dist=0,speed=280,hy=0,vy=0,grounded=true,hold=false,holdT=0,buf=0;
-let n=7,obs=[],treats=[],puddles=[],parts=[],toasts=[],bubbles=[],bones=0,stompDogs=0,comboDogs=0,pts=0,lastDp=0,chain=0,mult=1,combo=0,comboT=0,boss=null,bossVisit=-1;
+let n=7,growK=0,obs=[],treats=[],puddles=[],parts=[],toasts=[],bubbles=[],bones=0,stompDogs=0,comboDogs=0,pts=0,lastDp=0,chain=0,mult=1,combo=0,comboT=0,boss=null,bossVisit=-1;
 let plan=null,lastArr=0,lastType='',pend=null,shake=0,deadT=0,hx=200,killType='cat',musicT0=0,saidHmph=false;
 let wet=0,shakeOff=0,postman=null,nextPost=0,zone=0,zoneT=0,flash=0,zoom=0,grace=0,vNow=280,rs={};
 let fat=0,fatT=0,gas=0,airJumps=0,barkCD=0,rings=[];
@@ -396,7 +398,7 @@ function size(){
   if(old!==null){const s=rest()-old;hy+=s;pathShift(s)}
 }
 function reset(){
-  speed=LV?LV.s0:280;dist=0;hy=rest();vy=0;grounded=true;n=7;pathReset(0,hy);obs=[];treats=[];puddles=[];parts=[];toasts=[];bubbles=[];
+  speed=LV?LV.s0:280;dist=0;hy=rest();vy=0;grounded=true;n=7;growK=0;pathReset(0,hy);obs=[];treats=[];puddles=[];parts=[];toasts=[];bubbles=[];
   chaseK=1;stompRun=0;pawPrev=1e9;assistUsed=0;assistOn=false;bones=0;stompDogs=0;comboDogs=0;pts=0;lastDp=0;chain=0;mult=1;boss=null;bossVisit=-1;combo=0;comboT=0;plan=null;lastArr=t+(LV?3.2:1.6);// levels: first obstacle shows up only once the intro text has gone
   lastType='';pend=null;shake=0;deadT=0;hx=targetX();
   musicT0=t;saidHmph=false;wet=0;shakeOff=0;postman=null;nextPost=2200;zone=LV?LV.zone:0;zoneT=0;flash=0;zoom=0;grace=0;
@@ -1328,7 +1330,7 @@ function update(dt){
         if(fatT>=.8&&fat<.8)bubbles.push({head:true,txt:pick(['*urp*','worth it','more?']),life:1});
         continue;
       }
-      const before=lvl();bones++;rs.ate++;dogRun++;n=Math.min(n+1,MAXN);combo=comboT>0?combo+1:0;comboT=2.5;sfx.bone();buzz(6);if(Math.random()<.07)setTimeout(()=>state==='play'&&toot(),450);flyers.push({x,y,k:0});chainUp();puff(x,y,'#f0b860',6,'+'+addPts(5));
+      const before=lvl();bones++;rs.ate++;dogRun++;growK+=GROW;if(growK>=1){growK--;n=Math.min(n+1,MAXN)}combo=comboT>0?combo+1:0;comboT=2.5;sfx.bone();buzz(6);if(Math.random()<.07)setTimeout(()=>state==='play'&&toot(),450);flyers.push({x,y,k:0});chainUp();puff(x,y,'#f0b860',6,'+'+addPts(5));
       if(Math.random()<.12&&!bubbles.some(q=>q.head))bubbles.push({head:true,txt:pick(['nom','no regrets','is this... family?','sausage on sausage']),life:1});
       if(lvl()>before)toast('♪ '+LAYERS[lvl()-1][1]+' unlocked');
     }
