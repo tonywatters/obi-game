@@ -142,6 +142,7 @@ let dayBtn=$('dayBtn'),shareBtn=$('shareBtn'),cv=$('cv'),cx=cv.getContext('2d'),
 let R=11;
 // Obi grows by GROW segments per hot dog (0.5 = one sausage longer for every two eaten), so he stretches out over a whole level
 const GROW=.5;
+const FART_SHRINK=2;// sausages a fart jump takes off Obi's length
 const LEG=10,SP=13,GRAV=2300,JV=-800,MAXN=60,MINH=400,MAXH=560,AIR=.85,EIGHTH=60/124/2,ZONE_T=35;
 // Stomp tuning (squirrel, crab, rat). A stomp is Obi falling with his front paws coming down onto the top of the critter.
 const STOMP_TOP=.4,     // how much of the critter's height, from the top, counts as "on top" (0.4 = top 40%)
@@ -890,7 +891,13 @@ function dbl(){
 }
 function doFart(boost){
   const S=segs(SB.f),tl=S[S.length-1];
-  if(boost){vy=JV*.78;holdT=.24;gas--;rs.farts++;fatT=Math.max(0,fatT-.12)}else rs.toots=(rs.toots||0)+1;
+  if(boost){vy=JV*.78;holdT=.24;gas--;rs.farts++;fatT=Math.max(0,fatT-.12);
+    // a fart jump lets the air out: Obi deflates by FART_SHRINK sausages (never below his starting 7)
+    const lose=Math.min(FART_SHRINK,n-7);
+    if(lose>0){n-=lose;growK=0;const sx=Math.max(20,tl.x),sy=tl.y;
+      for(let i=0;i<lose*4;i++)parts.push({x:sx+Math.random()*SP*lose,y:sy+(Math.random()-.5)*12,vx:-40-Math.random()*60,vy:-60-Math.random()*80,life:.6+Math.random()*.3,col:pick([coat().fur,coat().belly]),r:4+Math.random()*3});
+      parts.push({x:Math.min(hx-20,Math.max(95,tl.x+60)),y:Math.min(tl.y,hy)-62,vx:0,vy:-35,life:1.1,col:'#d8ffb0',txt:'-'+lose+' sausage'+(lose>1?'s':'')})}
+  }else rs.toots=(rs.toots||0)+1;
   fart(boost);shake=Math.max(shake,boost?5:2);
   // a long Obi's bum is often off the left edge: then the cloud billows in from the edge so you can see it
   const off=tl.x<40;if(off)bumPulse=1;
@@ -2019,7 +2026,7 @@ function drawParts(v0,v1){
     cx.globalAlpha=Math.max(0,Math.min(1,p.life*(p.gas?1.2:2)));
     if(p.gas){ell(p.x,p.y,p.r*(2-p.life*.8),p.r*(1.7-p.life*.6),p.col)}
     else if(p.txt){cx.font=(p.big?'700 26px':'700 18px')+' Fredoka,system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillStyle='#fff';cx.strokeStyle='#8a3d12';cx.lineWidth=3;cx.strokeText(p.txt,p.x,p.y);cx.fillText(p.txt,p.x,p.y)}
-    else ell(p.x,p.y,2.5,2.5,p.col);
+    else ell(p.x,p.y,p.r||2.5,(p.r||2.5)*.7,p.col);// p.r: a bigger bit, like the scraps of a deflating Obi
   }
   cx.globalAlpha=1;
 }
