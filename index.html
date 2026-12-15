@@ -213,7 +213,7 @@ const LEVELS=[
   {name:'Junk food buffet',zone:1,sec:58,s0:320,ramp:7,max:530,pool:['sandcastle','cooler','cat','deckchair','crab','gull'],mix:[.05,.3,.52,.06],teach:['junk','fart'],bark:1},
   {name:'Seaside rush',zone:1,sec:62,s0:360,ramp:8,max:590,pool:['sandcastle','cooler','cat','deckchair','crab','gull','gull'],bark:1},
   {name:'Seagull swarm',zone:1,sec:70,s0:350,ramp:7,max:580,pool:['sandcastle','cooler','cat','deckchair','crab','gull'],boss:.5,bark:1},
-  {name:'Night walk',zone:2,sec:62,s0:360,ramp:8,max:600,pool:['cone','bin','cat','bench','rat','bird'],bark:1,post:1},
+  {name:'Night walk',zone:2,sec:62,s0:340,ramp:7,max:580,pool:['cone','bin','cat','bench','rat','bird'],bark:1,post:1},
   {name:'Rainy day',zone:2,sec:66,s0:370,ramp:8,max:620,pool:['cone','bin','cat','bench','rat','bird'],mix:[.1,.36,.1,.4],rain:1,bark:1,post:1},
   {name:'Cat street',zone:2,sec:70,s0:400,ramp:9,max:660,pool:['cat','cone','cat','bin','cat','rat','bird'],bark:1,post:1},
   {name:'The dog-catcher',zone:2,sec:78,s0:400,ramp:9,max:680,pool:['cone','bin','cat','bench','rat','bird','bird'],boss:.45,bark:1,post:1}
@@ -1384,7 +1384,9 @@ function startBoss(){
   bossVisit=rs.zone;plan=null;
   if(zone===0){boss={kind:'bigcat',x:W+90,hp:3,phase:'hold',t:0,flinch:0,up:0};toast('A GIANT cat! Bark 3 times!')}
   else if(zone===1){boss={kind:'gulls',t:0,next:.6,left:6,gulls:[],stole:0,drop:0};toast('Seagull swarm! Bark to guard your hot dogs!')}
-  else{boss={kind:'van',t:0,gap:230,flinch:0};toast('The dog-catcher! Bark to keep him back!');tone(330,330,.15,'square',.1);setTimeout(()=>tone(330,330,.15,'square',.1),200)}
+  else{boss={kind:'van',t:0,gap:230,flinch:0};lastArr=Math.max(lastArr,t+1.5);// a breather to read the warning before the road fills up again
+    for(const o of obs){const d=DEF[o.type];if(!o.fly&&!o.gone&&(d.run||d.fly)&&o.wx-dist>hx-10){o.gone=1;o.up=0;if(d.run)o.vx=-(vNow+260)}}// the siren scatters rats and birds
+    toast('The dog-catcher! Bark to keep him back!');tone(330,330,.15,'square',.1);setTimeout(()=>tone(330,330,.15,'square',.1),200)}
 }
 function endBoss(win,label,pts_){
   if(win){toast(label+' +'+addPts(pts_));chainUp(3);sfx.star();hitStop=.1;shake=8;buzz([30,30,60])}
@@ -1430,9 +1432,10 @@ function updateBoss(dt,v,S,hc){
     b.gulls=b.gulls.filter(g=>g.y>-60&&g.x>-80&&g.x<W+120);
     if(b.left===0&&!b.gulls.length){if(!b.stole){rs.swarm++;endBoss(true,'Swarm survived!',40)}else endBoss(true,'Swarm over',10)}
   }else{
-    b.gap-=(zoom>0?-60:40)*dt;b.gap=Math.min(340,b.gap);
-    if(b.gap<=0){die({type:'van'});return}
-    if(b.t>11){rs.van++;tone(300,120,.4,'sawtooth',.1,0,800);endBoss(true,'Escaped the dog-catcher!',50)}
+    b.gap-=(zoom>0?-60:32)*dt;b.gap=Math.min(340,b.gap);
+    bk.classList.toggle('pulse',b.gap<170&&barkCD<=0);// nudge: bark now
+    if(b.gap<=0){bk.classList.remove('pulse');die({type:'van'});return}
+    if(b.t>11){bk.classList.remove('pulse');rs.van++;tone(300,120,.4,'sawtooth',.1,0,800);endBoss(true,'Escaped the dog-catcher!',50)}
   }
 }
 function hotVan(x,y,moving){
@@ -1618,10 +1621,13 @@ function drawVan(S){
     cx.beginPath();cx.moveTo(front+reach-4,y-6);cx.lineTo(front+reach+16,y-6);cx.moveTo(front+reach+6,y-16);cx.lineTo(front+reach+6,y+4);cx.stroke();
   }
   // always show how close he is
-  const w=120,f=Math.max(0,Math.min(1,b.gap/340));
-  cx.fillStyle='rgba(20,20,40,.75)';cx.beginPath();cx.roundRect(12,G-118,w+16,36,10);cx.fill();
-  cx.fillStyle='#fff';cx.font='700 13px Fredoka,system-ui,sans-serif';cx.textAlign='left';cx.textBaseline='middle';cx.fillText('◂ Dog-catcher',20,G-108);
-  cx.fillStyle='rgba(255,255,255,.25)';cx.fillRect(20,G-96,w,6);cx.fillStyle=f<.3?'#ff4d4d':f<.6?'#ffcc33':'#7ddc6a';cx.fillRect(20,G-96,w*f,6);
+  const w=140,f=Math.max(0,Math.min(1,b.gap/340)),esc=Math.min(1,b.t/11),warn=b.gap<170;
+  cx.fillStyle=warn&&Math.sin(t*16)>0?'rgba(150,20,20,.85)':'rgba(20,20,40,.8)';cx.beginPath();cx.roundRect(12,G-136,w+16,54,10);cx.fill();
+  cx.fillStyle='#fff';cx.font='700 13px Fredoka,system-ui,sans-serif';cx.textAlign='left';cx.textBaseline='middle';
+  cx.fillText(warn?'BARK! He\'s close!':'Dog-catcher distance',20,G-125);
+  cx.fillStyle='rgba(255,255,255,.25)';cx.fillRect(20,G-114,w,7);cx.fillStyle=f<.3?'#ff4d4d':f<.6?'#ffcc33':'#7ddc6a';cx.fillRect(20,G-114,w*f,7);
+  cx.font='600 11px Fredoka,system-ui,sans-serif';cx.fillStyle='#cfe8ff';cx.fillText('Escape',20,G-96);
+  cx.fillStyle='rgba(255,255,255,.25)';cx.fillRect(66,G-99,w-46,5);cx.fillStyle='#7fc8ff';cx.fillRect(66,G-99,(w-46)*esc,5);
 }
 
 /* ---------- drawing ---------- */
