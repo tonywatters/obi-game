@@ -280,3 +280,8 @@ The game's share-card renderer already draws Obi to a canvas, so a small one-off
 **15 Dec 2026:** Google Play: "Obi: Long Dog Run" created in the Medisnap-dev organisation account (app ID 4974748929078842038), Game › Casual, free. Store listing, graphics, privacy policy, data safety (no data collected), target audience 13+ and content rating (PEGI 3, ESRB Everyone, USK 6) done. Internal testing release 1 (1.0) is live for the "Obi testers" list; testers join at https://play.google.com/apps/internaltest/4700168310033822544. Still to do: the account owner declares trader status (trader: Medisnap Limited), then production (or closed testing) and review.
 
 **15 Dec 2026 (later):** Android 1.0.1 (code 2) rolled out to internal testing: levels hold their first obstacle until the intro text clears, hot-dog arcs collect on any jump through them, a "pounce" (Obi dives onto a critter his paws pass over) and slower crabs make stomps easier, and Obi grows one segment per two hot dogs (mission "Grow to 45" is now 35). Same changes are live on the web. iOS: Apple asked for more information under guideline 2.1, including a screen recording on a physical device; draft reply in store/app-store/review-reply-2.1.md. The fixes ship on iOS as build 2.
+
+## 2026-12-15: Android 1.0.2 (code 3) on internal test
+- Jumps now collect any floating hot dog Obi's front end sweeps past (bot: floating tap catch 21 -> 34 of 41 timings).
+- Chomp animation: mouth opens for an incoming hot dog, snaps shut with a nod, cheek puff, crumbs, happy squint on streaks.
+- Declan (medisnapireland@gmail.com) added to the "Obi testers" list and emailed install + playtest-log instructions.
