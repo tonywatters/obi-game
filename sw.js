@@ -1,5 +1,5 @@
 // Obi's offline cache. deploy.sh replaces VERSION on every deploy, so players get each new build.
-const VERSION = 'obi-f4037e790b';
+const VERSION = 'obi-fa70b6f121';
 const FILES = [
   './',
   'index.html',

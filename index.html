@@ -396,7 +396,8 @@ function size(){
 }
 function reset(){
   speed=LV?LV.s0:280;dist=0;hy=rest();vy=0;grounded=true;n=7;pathReset(0,hy);obs=[];treats=[];puddles=[];parts=[];toasts=[];bubbles=[];
-  chaseK=1;stompRun=0;pawPrev=1e9;assistUsed=0;assistOn=false;bones=0;stompDogs=0;comboDogs=0;pts=0;lastDp=0;chain=0;mult=1;boss=null;bossVisit=-1;combo=0;comboT=0;plan=null;lastArr=t+1.6;lastType='';pend=null;shake=0;deadT=0;hx=targetX();
+  chaseK=1;stompRun=0;pawPrev=1e9;assistUsed=0;assistOn=false;bones=0;stompDogs=0;comboDogs=0;pts=0;lastDp=0;chain=0;mult=1;boss=null;bossVisit=-1;combo=0;comboT=0;plan=null;lastArr=t+(LV?3.2:1.6);// levels: first obstacle shows up only once the intro text has gone
+  lastType='';pend=null;shake=0;deadT=0;hx=targetX();
   musicT0=t;saidHmph=false;wet=0;shakeOff=0;postman=null;nextPost=2200;zone=LV?LV.zone:0;zoneT=0;flash=0;zoom=0;grace=0;
   fat=0;fatT=0;gas=0;R=11;hy=rest();pathReset(0,hy);
   rs={cats:0,post:0,splash:0,zoom:0,bonk:0,zone:0,farts:0,chonk:0,scared:0,catBark:0,mult:1,bigcat:0,swarm:0,van:0,ate:0,seen:0};
